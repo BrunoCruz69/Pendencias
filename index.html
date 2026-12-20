@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pendências</title>
+<meta name="theme-color" content="#071a33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pendências">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="icon" href="icone.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#071a33;--card:#0c2547;--card2:#0f2d55;--line:#1d3a63;--ink:#e8efff;--soft:#9dbbe6;--mute:#6f86a8;--neon:#39ff13;--roxo:#7c5cff;--roxo2:#2a2150;--red:#ff7a6b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Poppins,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:640px;margin:0 auto;padding:calc(22px + env(safe-area-inset-top)) 16px 48px}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--neon);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:34px;line-height:1.05;font-weight:800}
+.cont{color:var(--soft);font-size:14px}
+.cont b{color:var(--neon)}
+.status{color:var(--mute);font-size:13px;margin:6px 0 0;min-height:18px}
+</style>
+<div class="top"><h1>Pendências</h1><span class="cont" id="cont"></span></div>
+<p class="status" id="status">Carregando…</p>
+
+<style>
+.foco{margin-top:18px;background:linear-gradient(160deg,var(--roxo2),var(--card) 70%);border-radius:22px;padding:22px 20px 18px;box-shadow:inset 0 0 0 2px var(--roxo);position:relative}
+.foco .rot{font-size:13px;color:#c8bbff;font-weight:600}
+.foco h2{margin:4px 0 10px;font-size:28px;line-height:1.15;font-weight:800;overflow-wrap:anywhere}
+.chip{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px;background:#0a2140;color:var(--soft);margin-bottom:12px}
+.passo{background:#081f3d;border-radius:14px;padding:14px 16px;border-left:4px solid var(--neon)}
+.passo span{display:block;font-size:13px;color:var(--mute)}
+.passo b{display:block;font-size:19px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.notas{margin:12px 0 0;color:var(--soft);font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+.acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.bt{min-height:44px;padding:0 16px;border-radius:12px;border:0;background:#0a2140;box-shadow:inset 0 0 0 1px var(--line);font-weight:600;font-size:15px}
+.bt.pri{background:var(--neon);color:#062010;box-shadow:none}
+.bt.lev{background:transparent;color:var(--soft)}
+.vazio{color:var(--soft);font-size:17px;padding:8px 0}
+.vazio b{color:var(--neon)}
+.ed{display:grid;gap:10px;margin-top:14px}
+.ed label{display:grid;gap:4px;font-size:13px;color:var(--soft)}
+.ed input,.ed textarea,.ed select,.nova input,.nova select{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:#081f3d;padding:8px 12px;font-size:16px}
+.ed textarea{min-height:80px;resize:vertical}
+</style>
+<style>
+.login{margin-top:18px;background:var(--card);border-radius:22px;padding:22px 20px;box-shadow:inset 0 0 0 2px var(--line)}
+.login p{margin:0 0 12px;color:var(--soft)}
+.login form{display:flex;gap:8px}
+.login input{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:#081f3d;padding:8px 12px;font-size:16px}
+</style>
+<section class="login" id="login" hidden>
+  <p>Primeira vez neste aparelho: digita a senha do QG.</p>
+  <form id="fLogin"><input id="senha" type="password" autocomplete="current-password" aria-label="Senha do QG"><button class="bt pri">Entrar</button></form>
+</section>
+<section class="foco" id="foco" aria-live="polite"></section>
+
+<style>
+h3{font-size:15px;color:var(--soft);font-weight:600;margin:26px 0 8px}
+.fila{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.fila li{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:10px 12px}
+.fila .t{flex:1;font-weight:600;font-size:15px;overflow-wrap:anywhere}
+.fila .p{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.fila .a{font-size:12px;color:var(--soft);background:#0a2140;border-radius:999px;padding:1px 8px;white-space:nowrap}
+.fila button{min-height:40px;min-width:40px;border-radius:10px;border:0;background:#0a2140;color:var(--soft);font-weight:600;font-size:13px;padding:0 10px}
+.mais{margin-top:8px;background:none;border:0;color:var(--soft);font-weight:600;min-height:44px;padding:0}
+.feitas li{opacity:.6}
+.feitas .t{text-decoration:line-through}
+</style>
+<h3 id="hFila">Depois disso</h3>
+<ul class="fila" id="fila"></ul>
+<button class="mais" id="bMais" hidden></button>
+<ul class="fila" id="guard" hidden></ul>
+
+<style>
+.nova{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin-top:26px}
+.nova select{width:auto}
+@media(max-width:520px){.nova{grid-template-columns:minmax(0,1fr) auto}.nova .bt{grid-column:1/-1}}
+</style>
+<form class="nova" id="nova">
+  <input id="nTit" placeholder="Nova pendência… (ex.: pagar multa do carro)" autocomplete="off" aria-label="Nova pendência">
+  <select id="nArea" aria-label="Área"></select>
+  <button class="bt pri" type="submit">Guardar</button>
+</form>
+
+<details style="margin-top:22px">
+  <summary style="color:var(--soft);font-weight:600;cursor:pointer;min-height:44px;display:flex;align-items:center" id="sFeitas">Feitas</summary>
+  <ul class="fila feitas" id="feitas"></ul>
+</details>
+</div>
+
+<script>
+{
+const AREAS = ["Financeiro","Carro","Casa","Trabalho","Pessoal","Saúde"];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let itens = [], editando = false, mostrarGuard = false, carregou = false;
+
+$("nArea").innerHTML = AREAS.map(a => `<option>${a}</option>`).join("");
+
+const abertas = () => itens.filter(i => i.status !== "feita").sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0));
+const feitasL = () => itens.filter(i => i.status === "feita").sort((a, b) => (b.feita ?? 0) - (a.feita ?? 0));
+
+function render() {
+  const ab = abertas(), fe = feitasL();
+  const semana = fe.filter(i => Date.now() - (i.feita ?? 0) < 7 * 864e5).length;
+  $("cont").innerHTML = carregou ? `<b>${ab.length}</b> abertas · ${semana} feitas na semana` : "";
+  const f = ab[0], foco = $("foco");
+  if (!carregou) { foco.innerHTML = `<p class="vazio">Carregando…</p>`; }
+  else if (!f) { foco.innerHTML = `<p class="vazio"><b>Nada pendente.</b> Aproveita.</p>`; }
+  else if (editando) {
+    foco.innerHTML = `<span class="rot">Editando</span>
+      <div class="ed">
+        <label>Pendência<input id="eTit" value="${esc(f.titulo)}"></label>
+        <label>Próximo passo (uma coisa pequena)<input id="ePasso" value="${esc(f.passo)}"></label>
+        <label>Área<select id="eArea">${AREAS.map(a => `<option${a === f.area ? " selected" : ""}>${a}</option>`).join("")}</select></label>
+        <label>Anotações<textarea id="eNotas">${esc(f.notas)}</textarea></label>
+      </div>
+      <div class="acoes"><button class="bt pri" data-a="salvar">Salvar</button><button class="bt lev" data-a="cancelar">Cancelar</button></div>`;
+  } else {
+    foco.innerHTML = `<span class="rot">Agora, só isso</span>
+      <h2>${esc(f.titulo)}</h2>
+      ${f.area ? `<span class="chip">${esc(f.area)}</span>` : ""}
+      <div class="passo"><span>próximo passo</span><b>${f.passo ? esc(f.passo) : "Qual é o menor passo? Toque em Editar."}</b></div>
+      ${f.notas ? `<p class="notas">${esc(f.notas)}</p>` : ""}
+      <div class="acoes" id="acoesF">
+        <button class="bt pri" data-a="passo">Fiz esse passo</button>
+        <button class="bt" data-a="concluir">Resolvida</button>
+        <button class="bt" data-a="depois">Mais tarde</button>
+        <button class="bt lev" data-a="editar">Editar</button>
+      </div>
+      <div class="ed" id="novoPasso" hidden>
+        <label>E o próximo passo?<input id="npIn" placeholder="ou deixa vazio se acabou"></label>
+        <div class="acoes" style="margin-top:0"><button class="bt pri" data-a="okPasso">Ok</button><button class="bt lev" data-a="acabou">Acabou, resolvida</button></div>
+      </div>`;
+  }
+  const resto = ab.slice(1), vis = resto.slice(0, 3), gu = resto.slice(3);
+  $("hFila").hidden = !resto.length;
+  const linha = i => `<li><span class="t">${esc(i.titulo)}${i.passo ? `<span class="p">${esc(i.passo)}</span>` : ""}</span>${i.area ? `<span class="a">${esc(i.area)}</span>` : ""}<button data-foco="${esc(i.id)}" aria-label="Focar agora">agora</button></li>`;
+  $("fila").innerHTML = vis.map(linha).join("");
+  $("bMais").hidden = !gu.length;
+  $("bMais").textContent = mostrarGuard ? "esconder as guardadas" : `+ ${gu.length} guardada${gu.length > 1 ? "s" : ""}`;
+  $("guard").hidden = !mostrarGuard || !gu.length;
+  $("guard").innerHTML = gu.map(linha).join("");
+  $("sFeitas").textContent = `Feitas (${fe.length})`;
+  $("feitas").innerHTML = fe.slice(0, 15).map(i => `<li><span class="t">${esc(i.titulo)}</span><button data-volta="${esc(i.id)}">voltar</button></li>`).join("");
+}
+
+// ---------- dados: planilha do QG (aba "Pendências") pelo QG Botões ----------
+const API = "https://script.google.com/macros/s/AKfycbwpJr1SgSw17bvLVKlBDI3iLi4CJw6OyiBoBmmQaCQmGwDlA3A7hjbsGPwCtIL7xlyB/exec";
+const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+             set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+let chave = ls.get("pend_chave", "");
+let fila = 0;   // quantas gravações ainda indo pra planilha
+const limpa = arr => arr.map(i => ({ ...i, ordem: Number(i.ordem) || 0, criada: Number(i.criada) || 0, feita: Number(i.feita) || 0, status: i.status || "aberta" }));
+function guardaLocal() { ls.set("pend_itens", itens); }
+async function api(corpo) {
+  const r = await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ chave, ...corpo }) });
+  const j = await r.json();
+  if (!j.ok && j.erro === "senha") { pedirSenha("Senha errada. Tenta de novo."); throw new Error("senha"); }
+  return j;
+}
+async function carregar() {
+  if (!chave) return;
+  try {
+    const j = await api({ acao: "pend_listar" });
+    if (fila === 0 && !editando) { itens = limpa(j.itens || []); guardaLocal(); }
+    carregou = true; $("status").textContent = ""; render();
+  } catch (e) { if (String(e.message) !== "senha") $("status").textContent = carregou ? "Sem internet: mostrando o que estava salvo no aparelho." : "Não consegui abrir a planilha. Confere a internet."; }
+}
+async function salvar(i) {
+  guardaLocal(); fila++; $("status").textContent = "salvando…";
+  try {
+    const j = await api({ acao: "pend_salvar", item: i });
+    fila--; if (fila === 0) { if (!editando) { itens = limpa(j.itens || itens); guardaLocal(); render(); } $("status").textContent = "salvo ✓"; setTimeout(() => { if (fila === 0) $("status").textContent = ""; }, 1500); }
+  } catch (e) { fila--; if (String(e.message) !== "senha") $("status").textContent = "Não salvou (sem internet?). Fica guardado aqui; tenta de novo depois."; }
+}
+function pedirSenha(msg) { $("login").hidden = false; $("foco").hidden = true; if (msg) $("status").textContent = msg; $("senha").focus(); }
+$("fLogin").addEventListener("submit", e => {
+  e.preventDefault(); const v = $("senha").value.trim(); if (!v) return;
+  chave = v; ls.set("pend_chave", v); $("login").hidden = true; $("foco").hidden = false; $("status").textContent = "Carregando…"; carregar();
+});
+const minOrdem = () => Math.min(0, ...abertas().map(i => i.ordem ?? 0));
+const maxOrdem = () => Math.max(0, ...itens.map(i => i.ordem ?? 0));
+const acha = id => itens.find(i => i.id === id);
+
+$("foco").addEventListener("click", e => {
+  const a = e.target.closest("[data-a]")?.dataset.a; if (!a) return;
+  const f = abertas()[0]; if (!f) return;
+  if (a === "editar") { editando = true; render(); $("ePasso")?.focus(); return; }
+  if (a === "cancelar") { editando = false; render(); return; }
+  if (a === "salvar") {
+    const n = { ...f, titulo: $("eTit").value.trim() || f.titulo, passo: $("ePasso").value.trim(), area: $("eArea").value, notas: $("eNotas").value.trim() };
+    Object.assign(f, n); editando = false; render(); salvar(f); return;
+  }
+  if (a === "passo") { $("acoesF").hidden = true; $("novoPasso").hidden = false; $("npIn").focus(); return; }
+  if (a === "okPasso") { const v = $("npIn").value.trim(); if (!v) { concluir(f); return; } f.notas = ((f.notas ? f.notas + "\n" : "") + "✓ " + (f.passo || "passo")).trim(); f.passo = v; render(); salvar(f); return; }
+  if (a === "acabou" || a === "concluir") { concluir(f); return; }
+  if (a === "depois") { f.ordem = maxOrdem() + 1; render(); salvar(f); }
+});
+function concluir(f) { f.status = "feita"; f.feita = Date.now(); render(); salvar(f); }
+
+document.addEventListener("click", e => {
+  const fo = e.target.closest("[data-foco]"), vo = e.target.closest("[data-volta]");
+  if (fo) { const i = acha(fo.dataset.foco); if (i) { i.ordem = minOrdem() - 1; editando = false; render(); salvar(i); scrollTo({ top: 0, behavior: "smooth" }); } }
+  if (vo) { const i = acha(vo.dataset.volta); if (i) { i.status = "aberta"; delete i.feita; i.ordem = maxOrdem() + 1; render(); salvar(i); } }
+});
+$("bMais").addEventListener("click", () => { mostrarGuard = !mostrarGuard; render(); });
+
+$("nova").addEventListener("submit", e => {
+  e.preventDefault();
+  const t = $("nTit").value.trim(); if (!t) return;
+  const i = { id: "p" + Date.now().toString(36), titulo: t, area: $("nArea").value, passo: "", notas: "", status: "aberta", ordem: maxOrdem() + 1, criada: Date.now() };
+  itens.push(i); $("nTit").value = ""; render(); salvar(i);
+});
+
+// abre já com o que estava salvo no aparelho e confere a planilha por trás
+itens = limpa(ls.get("pend_itens", []));
+if (itens.length) carregou = true;
+render();
+if (!chave) { $("status").textContent = ""; pedirSenha(""); } else { if (!carregou) $("status").textContent = "Carregando…"; else $("status").textContent = ""; carregar(); }
+document.addEventListener("visibilitychange", () => { if (!document.hidden) carregar(); });
+setInterval(() => { if (!document.hidden) carregar(); }, 60000);
+}
+</script>
+</body>
+</html>
