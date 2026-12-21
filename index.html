@@ -16,6 +16,7 @@
 <style>
 :root{color-scheme:dark;--bg:#071a33;--card:#0c2547;--card2:#0f2d55;--line:#1d3a63;--ink:#e8efff;--soft:#9dbbe6;--mute:#6f86a8;--neon:#39ff13;--roxo:#7c5cff;--roxo2:#2a2150;--red:#ff7a6b}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Poppins,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 .wrap{max-width:640px;margin:0 auto;padding:calc(22px + env(safe-area-inset-top)) 16px 48px}
 button,input,textarea,select{font:inherit;color:inherit}
@@ -78,6 +79,20 @@ h3{font-size:15px;color:var(--soft);font-weight:600;margin:26px 0 8px}
 .fila .a{font-size:12px;color:var(--soft);background:#0a2140;border-radius:999px;padding:1px 8px;white-space:nowrap}
 .fila button{min-height:40px;min-width:40px;border-radius:10px;border:0;background:#0a2140;color:var(--soft);font-weight:600;font-size:13px;padding:0 10px}
 .mais{margin-top:8px;background:none;border:0;color:var(--soft);font-weight:600;min-height:44px;padding:0}
+.fila li.g{display:none}.fila.ver li.g{display:flex}
+.fila .arr{touch-action:none;cursor:grab;color:var(--mute);font-size:18px;line-height:1;padding:10px 4px;margin:-10px 0 -10px -6px;user-select:none;-webkit-user-select:none}
+.fila li.drag{opacity:.92;box-shadow:0 10px 30px #0009,inset 0 0 0 2px var(--neon);position:relative;z-index:5}
+.fila button.x{color:var(--red)}
+.fila li.edl{display:block}
+.fila li.edl .acoes{margin-top:10px}
+.timer{margin-top:14px;background:#081f3d;border-radius:14px;padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.timer .rel{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--neon);line-height:1}
+.timer .rel.fim{color:var(--red);animation:pisca 1s steps(2) infinite}
+@keyframes pisca{50%{opacity:.35}}
+.timer .barra{flex:1 1 120px;height:8px;border-radius:9px;background:var(--line);overflow:hidden}
+.timer .barra i{display:block;height:100%;background:var(--neon)}
+.timer .acoes{margin-top:0}
+.escolhe{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .feitas li{opacity:.6}
 .feitas .t{text-decoration:line-through}
 </style>
@@ -108,7 +123,7 @@ h3{font-size:15px;color:var(--soft);font-weight:600;margin:26px 0 8px}
 const AREAS = ["Financeiro","Carro","Casa","Trabalho","Pessoal","Saúde"];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let itens = [], editando = false, mostrarGuard = false, carregou = false;
+let itens = [], editando = false, mostrarGuard = false, carregou = false, editId = null, arrastando = false;
 
 $("nArea").innerHTML = AREAS.map(a => `<option>${a}</option>`).join("");
 
@@ -137,25 +152,39 @@ function render() {
       ${f.area ? `<span class="chip">${esc(f.area)}</span>` : ""}
       <div class="passo"><span>próximo passo</span><b>${f.passo ? esc(f.passo) : "Qual é o menor passo? Toque em Editar."}</b></div>
       ${f.notas ? `<p class="notas">${esc(f.notas)}</p>` : ""}
+      ${blocoTimer(f)}
       <div class="acoes" id="acoesF">
         <button class="bt pri" data-a="passo">Fiz esse passo</button>
+        ${timer && timer.id === f.id ? "" : `<button class="bt" data-a="timer">⏱ Timer</button>`}
         <button class="bt" data-a="concluir">Resolvida</button>
         <button class="bt" data-a="depois">Mais tarde</button>
         <button class="bt lev" data-a="editar">Editar</button>
+      </div>
+      <div class="escolhe" id="escTimer" hidden>
+        <button class="bt" data-min="10">1 ficha · 10 min</button><button class="bt" data-min="20">2 · 20 min</button><button class="bt" data-min="30">3 · 30 min</button><button class="bt" data-min="60">6 · 1h</button>
       </div>
       <div class="ed" id="novoPasso" hidden>
         <label>E o próximo passo?<input id="npIn" placeholder="ou deixa vazio se acabou"></label>
         <div class="acoes" style="margin-top:0"><button class="bt pri" data-a="okPasso">Ok</button><button class="bt lev" data-a="acabou">Acabou, resolvida</button></div>
       </div>`;
   }
-  const resto = ab.slice(1), vis = resto.slice(0, 3), gu = resto.slice(3);
+  const resto = ab.slice(1);
   $("hFila").hidden = !resto.length;
-  const linha = i => `<li><span class="t">${esc(i.titulo)}${i.passo ? `<span class="p">${esc(i.passo)}</span>` : ""}</span>${i.area ? `<span class="a">${esc(i.area)}</span>` : ""}<button data-foco="${esc(i.id)}" aria-label="Focar agora">agora</button></li>`;
-  $("fila").innerHTML = vis.map(linha).join("");
-  $("bMais").hidden = !gu.length;
-  $("bMais").textContent = mostrarGuard ? "esconder as guardadas" : `+ ${gu.length} guardada${gu.length > 1 ? "s" : ""}`;
-  $("guard").hidden = !mostrarGuard || !gu.length;
-  $("guard").innerHTML = gu.map(linha).join("");
+  const linha = (i, k) => editId === i.id ? `<li class="edl" data-id="${esc(i.id)}">
+      <div class="ed" style="margin-top:0">
+        <label>Pendência<input id="lTit" value="${esc(i.titulo)}"></label>
+        <label>Próximo passo<input id="lPasso" value="${esc(i.passo)}"></label>
+        <label>Área<select id="lArea">${AREAS.map(a => `<option${a === i.area ? " selected" : ""}>${a}</option>`).join("")}</select></label>
+        <label>Anotações<textarea id="lNotas">${esc(i.notas)}</textarea></label>
+      </div>
+      <div class="acoes"><button class="bt pri" data-lsalvar="${esc(i.id)}">Salvar</button><button class="bt lev" data-lcancel="1">Cancelar</button></div></li>`
+    : `<li data-id="${esc(i.id)}"${k >= 3 ? ' class="g"' : ""}><span class="arr" aria-label="Arrastar pra mudar a ordem">⋮⋮</span><span class="t">${esc(i.titulo)}${i.passo ? `<span class="p">${esc(i.passo)}</span>` : ""}</span>${i.area ? `<span class="a">${esc(i.area)}</span>` : ""}<button data-ed="${esc(i.id)}" aria-label="Alterar">✎</button><button class="x" data-del="${esc(i.id)}" aria-label="Excluir">✕</button><button data-foco="${esc(i.id)}" aria-label="Focar agora">agora</button></li>`;
+  $("fila").innerHTML = resto.map(linha).join("");
+  $("fila").classList.toggle("ver", mostrarGuard);
+  const gn = Math.max(0, resto.length - 3);
+  $("bMais").hidden = !gn;
+  $("bMais").textContent = mostrarGuard ? "esconder as guardadas" : `+ ${gn} guardada${gn > 1 ? "s" : ""}`;
+  $("guard").hidden = true;
   $("sFeitas").textContent = `Feitas (${fe.length})`;
   $("feitas").innerHTML = fe.slice(0, 15).map(i => `<li><span class="t">${esc(i.titulo)}</span><button data-volta="${esc(i.id)}">voltar</button></li>`).join("");
 }
@@ -178,7 +207,7 @@ async function carregar() {
   if (!chave) return;
   try {
     const j = await api({ acao: "pend_listar" });
-    if (fila === 0 && !editando) { itens = limpa(j.itens || []); guardaLocal(); }
+    if (fila === 0 && !editando && !editId && !arrastando) { itens = limpa(j.itens || []); guardaLocal(); }
     carregou = true; $("status").textContent = ""; render();
   } catch (e) { if (String(e.message) !== "senha") $("status").textContent = carregou ? "Sem internet: mostrando o que estava salvo no aparelho." : "Não consegui abrir a planilha. Confere a internet."; }
 }
@@ -186,9 +215,72 @@ async function salvar(i) {
   guardaLocal(); fila++; $("status").textContent = "salvando…";
   try {
     const j = await api({ acao: "pend_salvar", item: i });
-    fila--; if (fila === 0) { if (!editando) { itens = limpa(j.itens || itens); guardaLocal(); render(); } $("status").textContent = "salvo ✓"; setTimeout(() => { if (fila === 0) $("status").textContent = ""; }, 1500); }
+    fila--; if (fila === 0) { if (!editando && !editId && !arrastando) { itens = limpa(j.itens || itens); guardaLocal(); render(); } $("status").textContent = "salvo ✓"; setTimeout(() => { if (fila === 0) $("status").textContent = ""; }, 1500); }
   } catch (e) { fila--; if (String(e.message) !== "senha") $("status").textContent = "Não salvou (sem internet?). Fica guardado aqui; tenta de novo depois."; }
 }
+async function apagar(id) {
+  guardaLocal(); fila++; $("status").textContent = "excluindo…";
+  try { const j = await api({ acao: "pend_apagar", id }); fila--; if (fila === 0) { if (!editando && !editId && !arrastando) { itens = limpa(j.itens || itens); guardaLocal(); render(); } $("status").textContent = "excluída ✓"; setTimeout(() => { if (fila === 0) $("status").textContent = ""; }, 1500); } }
+  catch (e) { fila--; if (String(e.message) !== "senha") $("status").textContent = "Não excluiu (sem internet?). Tenta de novo depois."; }
+}
+
+// ---------- timer (fica guardado no aparelho: fecha e abre que ele continua) ----------
+let timer = ls.get("pend_timer", null), audio = null;
+function mmss(ms) { const t = Math.max(0, Math.ceil(ms / 1000)); return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); }
+function blocoTimer(f) {
+  if (!timer || timer.id !== f.id) return "";
+  const resta = timer.fim - Date.now(), fr = Math.min(1, Math.max(0, 1 - resta / (timer.min * 60000)));
+  return `<div class="timer"><span class="rel${resta <= 0 ? " fim" : ""}" id="tRel">${resta <= 0 ? "00:00" : mmss(resta)}</span>
+    <span class="barra"><i id="tBar" style="width:${(fr * 100).toFixed(1)}%"></i></span>
+    <div class="acoes"><button class="bt" data-a="tMais">+1 ficha</button><button class="bt lev" data-a="tParar">${resta <= 0 ? "Ok" : "Parar"}</button></div></div>`;
+}
+function iniciarTimer(f, min) {
+  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch {}
+  timer = { id: f.id, min, fim: Date.now() + min * 60000, tocou: false }; ls.set("pend_timer", timer); render();
+}
+function pararTimer() { timer = null; ls.set("pend_timer", null); document.title = "Pendências"; render(); }
+function apito() {
+  try { if (!audio) return; [0, 0.35, 0.7].forEach(t => { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = 880; o.connect(g); g.connect(audio.destination); g.gain.setValueAtTime(0.25, audio.currentTime + t); g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + t + 0.3); o.start(audio.currentTime + t); o.stop(audio.currentTime + t + 0.3); }); } catch {}
+  try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch {}
+}
+setInterval(() => {
+  if (!timer) return;
+  const resta = timer.fim - Date.now(), el = $("tRel");
+  document.title = (resta > 0 ? mmss(resta) : "⏰ acabou") + " · Pendências";
+  if (resta <= 0 && !timer.tocou) { timer.tocou = true; ls.set("pend_timer", timer); apito(); render(); return; }
+  if (el && resta > 0) { el.textContent = mmss(resta); const b = $("tBar"); if (b) b.style.width = (Math.min(1, 1 - resta / (timer.min * 60000)) * 100).toFixed(1) + "%"; }
+}, 1000);
+
+// ---------- arrastar pra mudar a ordem (segura no ⋮⋮) ----------
+(() => {
+  const ul = $("fila"); let li = null, y0 = 0, ponto = 0;
+  ul.addEventListener("pointerdown", e => {
+    const h = e.target.closest(".arr"); if (!h) return;
+    li = h.closest("li"); arrastando = true; y0 = e.clientY; ponto = e.pointerId;
+    h.setPointerCapture(e.pointerId); li.classList.add("drag"); e.preventDefault();
+  });
+  ul.addEventListener("pointermove", e => {
+    if (!li || e.pointerId !== ponto) return;
+    li.style.transform = `translateY(${e.clientY - y0}px)`;
+    const irmaos = [...ul.querySelectorAll("li:not(.drag)")].filter(x => x.offsetParent);
+    for (const x of irmaos) {
+      const r = x.getBoundingClientRect(), meio = r.top + r.height / 2;
+      const antes = li.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_PRECEDING;
+      if (antes && e.clientY < meio) { const t0 = li.getBoundingClientRect().top; ul.insertBefore(li, x); y0 += li.getBoundingClientRect().top - t0; li.style.transform = `translateY(${e.clientY - y0}px)`; break; }
+      if (!antes && e.clientY > meio) { const t0 = li.getBoundingClientRect().top; ul.insertBefore(li, x.nextSibling); y0 += li.getBoundingClientRect().top - t0; li.style.transform = `translateY(${e.clientY - y0}px)`; }
+    }
+  });
+  const soltar = e => {
+    if (!li) return;
+    li.classList.remove("drag"); li.style.transform = ""; li = null; arrastando = false;
+    const ids = [...ul.querySelectorAll("li[data-id]")].map(x => x.dataset.id);
+    const base = (abertas()[0]?.ordem ?? 0);
+    ids.forEach((id, k) => { const i = acha(id); if (i && i.ordem !== base + 1 + k) { i.ordem = base + 1 + k; salvar(i); } });
+    render();
+  };
+  ul.addEventListener("pointerup", soltar); ul.addEventListener("pointercancel", soltar);
+})();
+
 function pedirSenha(msg) { $("login").hidden = false; $("foco").hidden = true; if (msg) $("status").textContent = msg; $("senha").focus(); }
 $("fLogin").addEventListener("submit", e => {
   e.preventDefault(); const v = $("senha").value.trim(); if (!v) return;
@@ -199,6 +291,8 @@ const maxOrdem = () => Math.max(0, ...itens.map(i => i.ordem ?? 0));
 const acha = id => itens.find(i => i.id === id);
 
 $("foco").addEventListener("click", e => {
+  const mb = e.target.closest("[data-min]");
+  if (mb) { const f0 = abertas()[0]; if (f0) iniciarTimer(f0, Number(mb.dataset.min)); return; }
   const a = e.target.closest("[data-a]")?.dataset.a; if (!a) return;
   const f = abertas()[0]; if (!f) return;
   if (a === "editar") { editando = true; render(); $("ePasso")?.focus(); return; }
@@ -207,6 +301,9 @@ $("foco").addEventListener("click", e => {
     const n = { ...f, titulo: $("eTit").value.trim() || f.titulo, passo: $("ePasso").value.trim(), area: $("eArea").value, notas: $("eNotas").value.trim() };
     Object.assign(f, n); editando = false; render(); salvar(f); return;
   }
+  if (a === "timer") { $("escTimer").hidden = !$("escTimer").hidden; return; }
+  if (a === "tParar") { pararTimer(); return; }
+  if (a === "tMais") { if (timer) { timer.fim = Math.max(timer.fim, Date.now()) + 10 * 60000; timer.min += 10; timer.tocou = false; ls.set("pend_timer", timer); render(); } return; }
   if (a === "passo") { $("acoesF").hidden = true; $("novoPasso").hidden = false; $("npIn").focus(); return; }
   if (a === "okPasso") { const v = $("npIn").value.trim(); if (!v) { concluir(f); return; } f.notas = ((f.notas ? f.notas + "\n" : "") + "✓ " + (f.passo || "passo")).trim(); f.passo = v; render(); salvar(f); return; }
   if (a === "acabou" || a === "concluir") { concluir(f); return; }
@@ -215,6 +312,11 @@ $("foco").addEventListener("click", e => {
 function concluir(f) { f.status = "feita"; f.feita = Date.now(); render(); salvar(f); }
 
 document.addEventListener("click", e => {
+  const ed = e.target.closest("[data-ed]"), de = e.target.closest("[data-del]"), ls1 = e.target.closest("[data-lsalvar]"), lc = e.target.closest("[data-lcancel]");
+  if (ed) { editId = ed.dataset.ed; render(); $("lTit")?.focus(); return; }
+  if (lc) { editId = null; render(); return; }
+  if (ls1) { const i = acha(ls1.dataset.lsalvar); if (i) { i.titulo = $("lTit").value.trim() || i.titulo; i.passo = $("lPasso").value.trim(); i.area = $("lArea").value; i.notas = $("lNotas").value.trim(); editId = null; render(); salvar(i); } return; }
+  if (de) { const i = acha(de.dataset.del); if (i && confirm("Excluir \"" + i.titulo + "\"?\n\nSome de vez (se for só pra tirar da frente, use Resolvida).")) { itens = itens.filter(x => x !== i); if (timer && timer.id === i.id) pararTimer(); render(); apagar(i.id); } return; }
   const fo = e.target.closest("[data-foco]"), vo = e.target.closest("[data-volta]");
   if (fo) { const i = acha(fo.dataset.foco); if (i) { i.ordem = minOrdem() - 1; editando = false; render(); salvar(i); scrollTo({ top: 0, behavior: "smooth" }); } }
   if (vo) { const i = acha(vo.dataset.volta); if (i) { i.status = "aberta"; delete i.feita; i.ordem = maxOrdem() + 1; render(); salvar(i); } }
