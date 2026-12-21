@@ -112,6 +112,42 @@ h3{font-size:15px;color:var(--soft);font-weight:600;margin:26px 0 8px}
   <button class="bt pri" type="submit">Guardar</button>
 </form>
 
+<style>
+.areas{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.area{all:unset;box-sizing:border-box;cursor:pointer;display:block;background:var(--card);border-radius:16px;padding:14px;min-height:92px;box-shadow:inset 0 0 0 1px var(--line)}
+.area:hover,.area:focus-visible{box-shadow:inset 0 0 0 2px var(--roxo)}
+.area b{display:flex;justify-content:space-between;gap:8px;font-size:16px}
+.area b small{color:var(--neon);font-weight:700}
+.area p{margin:6px 0 0;color:var(--mute);font-size:13px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.chip.bt2{all:unset;cursor:pointer;display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px;background:#0a2140;color:var(--soft);margin-bottom:12px}
+.chip.bt2:hover{color:var(--neon)}
+.painel{position:fixed;inset:0;background:var(--bg);z-index:20;overflow:auto;padding:calc(18px + env(safe-area-inset-top)) 16px 40px}
+.painel .in{max-width:760px;margin:0 auto}
+.painel .cab{display:flex;align-items:center;gap:10px}
+.painel h2{margin:0;font-size:28px;font-weight:800;flex:1}
+.painel textarea{width:100%;min-height:46vh;margin-top:14px;border-radius:16px;border:1px solid var(--line);background:#081f3d;padding:14px 16px;font-size:16px;line-height:1.55;resize:vertical}
+.painel .dica{color:var(--mute);font-size:13px;margin:6px 2px 0}
+.atalhos{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.atalhos a{min-height:40px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:999px;background:#0a2140;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
+.atalhos a.wa{box-shadow:inset 0 0 0 1px #25d366;color:#7dffb0}
+</style>
+<h3>Cadernos das áreas</h3>
+<div class="areas" id="areas"></div>
+
+<section class="painel" id="painel" hidden>
+  <div class="in">
+    <div class="cab"><h2 id="pTit"></h2><span class="cont" id="pSalvo"></span><button class="bt lev" id="pFechar">Fechar</button></div>
+    <textarea id="aNota" placeholder="Escreve solto aqui: limites dos cartões, telefones, horário de funcionamento, passo a passo, senhas NÃO 🙂…"></textarea>
+    <p class="dica">Salva sozinho. Telefone vira botão de WhatsApp e link vira botão.</p>
+    <div class="atalhos" id="atalhos"></div>
+    <h3>Pendências desta área</h3>
+    <ul class="fila" id="pFila"></ul>
+    <form class="nova" id="pNova" style="margin-top:12px;grid-template-columns:minmax(0,1fr) auto"><input id="pNTit" placeholder="Nova pendência nesta área…" autocomplete="off"><button class="bt pri">Guardar</button></form>
+    <h3 id="pHFeitas">Já resolvidas</h3>
+    <ul class="fila feitas" id="pFeitas"></ul>
+  </div>
+</section>
+
 <details style="margin-top:22px">
   <summary style="color:var(--soft);font-weight:600;cursor:pointer;min-height:44px;display:flex;align-items:center" id="sFeitas">Feitas</summary>
   <ul class="fila feitas" id="feitas"></ul>
@@ -127,7 +163,7 @@ let itens = [], editando = false, mostrarGuard = false, carregou = false, editId
 
 $("nArea").innerHTML = AREAS.map(a => `<option>${a}</option>`).join("");
 
-const abertas = () => itens.filter(i => i.status !== "feita").sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0));
+const abertas = () => itens.filter(i => i.status !== "feita" && i.status !== "nota").sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0));
 const feitasL = () => itens.filter(i => i.status === "feita").sort((a, b) => (b.feita ?? 0) - (a.feita ?? 0));
 
 function render() {
@@ -149,7 +185,7 @@ function render() {
   } else {
     foco.innerHTML = `<span class="rot">Agora, só isso</span>
       <h2>${esc(f.titulo)}</h2>
-      ${f.area ? `<span class="chip">${esc(f.area)}</span>` : ""}
+      ${f.area ? `<button class="chip bt2" data-area="${esc(f.area)}">📒 ${esc(f.area)}</button>` : ""}
       <div class="passo"><span>próximo passo</span><b>${f.passo ? esc(f.passo) : "Qual é o menor passo? Toque em Editar."}</b></div>
       ${f.notas ? `<p class="notas">${esc(f.notas)}</p>` : ""}
       ${blocoTimer(f)}
@@ -185,6 +221,7 @@ function render() {
   $("bMais").hidden = !gn;
   $("bMais").textContent = mostrarGuard ? "esconder as guardadas" : `+ ${gn} guardada${gn > 1 ? "s" : ""}`;
   $("guard").hidden = true;
+  renderAreas(); if (areaAberta) renderPainelListas();
   $("sFeitas").textContent = `Feitas (${fe.length})`;
   $("feitas").innerHTML = fe.slice(0, 15).map(i => `<li><span class="t">${esc(i.titulo)}</span><button data-volta="${esc(i.id)}">voltar</button></li>`).join("");
 }
@@ -207,7 +244,7 @@ async function carregar() {
   if (!chave) return;
   try {
     const j = await api({ acao: "pend_listar" });
-    if (fila === 0 && !editando && !editId && !arrastando) { itens = limpa(j.itens || []); guardaLocal(); }
+    if (fila === 0 && !ocupado()) { itens = limpa(j.itens || []); guardaLocal(); }
     carregou = true; $("status").textContent = ""; render();
   } catch (e) { if (String(e.message) !== "senha") $("status").textContent = carregou ? "Sem internet: mostrando o que estava salvo no aparelho." : "Não consegui abrir a planilha. Confere a internet."; }
 }
@@ -215,12 +252,12 @@ async function salvar(i) {
   guardaLocal(); fila++; $("status").textContent = "salvando…";
   try {
     const j = await api({ acao: "pend_salvar", item: i });
-    fila--; if (fila === 0) { if (!editando && !editId && !arrastando) { itens = limpa(j.itens || itens); guardaLocal(); render(); } $("status").textContent = "salvo ✓"; setTimeout(() => { if (fila === 0) $("status").textContent = ""; }, 1500); }
+    fila--; if (fila === 0) { if (!ocupado()) { itens = limpa(j.itens || itens); guardaLocal(); render(); } $("status").textContent = "salvo ✓"; setTimeout(() => { if (fila === 0) $("status").textContent = ""; }, 1500); }
   } catch (e) { fila--; if (String(e.message) !== "senha") $("status").textContent = "Não salvou (sem internet?). Fica guardado aqui; tenta de novo depois."; }
 }
 async function apagar(id) {
   guardaLocal(); fila++; $("status").textContent = "excluindo…";
-  try { const j = await api({ acao: "pend_apagar", id }); fila--; if (fila === 0) { if (!editando && !editId && !arrastando) { itens = limpa(j.itens || itens); guardaLocal(); render(); } $("status").textContent = "excluída ✓"; setTimeout(() => { if (fila === 0) $("status").textContent = ""; }, 1500); } }
+  try { const j = await api({ acao: "pend_apagar", id }); fila--; if (fila === 0) { if (!ocupado()) { itens = limpa(j.itens || itens); guardaLocal(); render(); } $("status").textContent = "excluída ✓"; setTimeout(() => { if (fila === 0) $("status").textContent = ""; }, 1500); } }
   catch (e) { fila--; if (String(e.message) !== "senha") $("status").textContent = "Não excluiu (sem internet?). Tenta de novo depois."; }
 }
 
@@ -280,6 +317,57 @@ setInterval(() => {
   };
   ul.addEventListener("pointerup", soltar); ul.addEventListener("pointercancel", soltar);
 })();
+
+// ---------- cadernos das áreas ----------
+let areaAberta = null, tNota = null;
+const ocupado = () => editando || !!editId || arrastando || document.activeElement === $("aNota");
+const idNota = a => "nota-" + a.normalize("NFD").replace(/[^\w]/g, "").toLowerCase();
+const notaDe = a => itens.find(i => i.id === idNota(a));
+function renderAreas() {
+  $("areas").innerHTML = AREAS.map(a => {
+    const n = abertas().filter(i => i.area === a).length, txt = (notaDe(a)?.notas || "").trim();
+    return `<button class="area" data-area="${esc(a)}"><b>${esc(a)}${n ? `<small>${n}</small>` : ""}</b><p>${txt ? esc(txt.split("\n").slice(0, 2).join(" · ")) : "caderno vazio"}</p></button>`;
+  }).join("");
+}
+function atalhos(txt) {
+  const out = [], vistos = new Set();
+  (txt.match(/https?:\/\/[^\s)]+/g) || []).forEach(u => { if (!vistos.has(u)) { vistos.add(u); let h = u; try { h = new URL(u).hostname.replace(/^www\./, ""); } catch {} out.push(`<a href="${esc(u)}" target="_blank" rel="noopener">🔗 ${esc(h)}</a>`); } });
+  (txt.match(/(\+?55[\s.-]?)?\(?\d{2}\)?[\s.-]?9?\d{4}[\s.-]?\d{4}/g) || []).forEach(t => {
+    let d = t.replace(/\D/g, ""); if (d.length < 10) return; if (!d.startsWith("55")) d = "55" + d; if (vistos.has(d)) return; vistos.add(d);
+    out.push(`<a class="wa" href="https://wa.me/${d}" target="_blank" rel="noopener">💬 ${esc(t.trim())}</a><a href="tel:+${d}">📞 ligar</a>`);
+  });
+  return out.join("");
+}
+function renderPainelListas() {
+  const a = areaAberta, ab = abertas().filter(i => i.area === a), fe = feitasL().filter(i => i.area === a);
+  $("pFila").innerHTML = ab.length ? ab.map(i => `<li><span class="t">${esc(i.titulo)}${i.passo ? `<span class="p">${esc(i.passo)}</span>` : ""}</span><button data-foco="${esc(i.id)}" aria-label="Focar agora">agora</button></li>`).join("") : `<li><span class="t" style="color:var(--mute);font-weight:400">Nada pendente nesta área.</span></li>`;
+  $("pHFeitas").hidden = !fe.length;
+  $("pFeitas").innerHTML = fe.slice(0, 20).map(i => `<li><span class="t">${esc(i.titulo)}</span><button data-volta="${esc(i.id)}">voltar</button></li>`).join("");
+}
+function abrirArea(a) {
+  areaAberta = a; $("pTit").textContent = "📒 " + a; $("pSalvo").textContent = "";
+  $("aNota").value = notaDe(a)?.notas || ""; $("atalhos").innerHTML = atalhos($("aNota").value);
+  renderPainelListas(); $("painel").hidden = false; document.body.style.overflow = "hidden";
+}
+function fecharArea() { salvarNotaJa(); areaAberta = null; $("painel").hidden = true; document.body.style.overflow = ""; render(); }
+function salvarNotaJa() {
+  if (!areaAberta || !tNota) return; clearTimeout(tNota); tNota = null;
+  let n = notaDe(areaAberta);
+  if (!n) { n = { id: idNota(areaAberta), titulo: areaAberta, area: areaAberta, passo: "", notas: "", status: "nota", ordem: 0, criada: Date.now(), feita: 0 }; itens.push(n); }
+  n.notas = $("aNota").value; salvar(n); $("pSalvo").textContent = "salvo ✓";
+}
+$("aNota").addEventListener("input", () => { $("pSalvo").textContent = "…"; $("atalhos").innerHTML = atalhos($("aNota").value); clearTimeout(tNota); tNota = setTimeout(salvarNotaJa, 1200); });
+$("aNota").addEventListener("blur", salvarNotaJa);
+$("pFechar").addEventListener("click", fecharArea);
+addEventListener("keydown", e => { if (e.key === "Escape" && areaAberta) fecharArea(); });
+$("pNova").addEventListener("submit", e => {
+  e.preventDefault(); const t = $("pNTit").value.trim(); if (!t) return;
+  const i = { id: "p" + Date.now().toString(36), titulo: t, area: areaAberta, passo: "", notas: "", status: "aberta", ordem: maxOrdem() + 1, criada: Date.now() };
+  itens.push(i); $("pNTit").value = ""; render(); salvar(i);
+});
+document.addEventListener("click", e => { const b = e.target.closest("[data-area]"); if (b) abrirArea(b.dataset.area); });
+// "agora" dentro do caderno: fecha o caderno e mostra a pendência lá em cima
+$("pFila").addEventListener("click", e => { if (e.target.closest("[data-foco]")) setTimeout(fecharArea, 0); });
 
 function pedirSenha(msg) { $("login").hidden = false; $("foco").hidden = true; if (msg) $("status").textContent = msg; $("senha").focus(); }
 $("fLogin").addEventListener("submit", e => {
