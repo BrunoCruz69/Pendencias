@@ -78,6 +78,7 @@ h1{margin:0;font-size:34px;line-height:1.05;font-weight:800}
 .lemb .mais{margin:0;min-height:32px;font-size:13px}
 .tempo{display:inline-block;margin:0 0 12px 8px;font-size:13px;color:var(--soft)}
 @media (min-width:1000px){
+  .wrap.semLado{max-width:640px;display:block}
   .wrap{max-width:1320px;display:grid;grid-template-columns:minmax(0,640px) minmax(0,1fr);column-gap:32px;align-items:start}
   .wrap>*{grid-column:1}
   .wrap .painel{position:sticky;top:16px;inset:auto;z-index:1;grid-column:2;grid-row:1/span 60;height:calc(100vh - 32px);border-radius:22px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);padding:20px 20px 24px}
@@ -87,6 +88,7 @@ h1{margin:0;font-size:34px;line-height:1.05;font-weight:800}
 }
 </style>
 <section class="lemb" id="lemb" hidden></section>
+<div class="cbar" id="cbar" hidden></div>
 <section class="foco" id="foco" aria-live="polite"></section>
 
 <style>
@@ -106,6 +108,31 @@ h3{font-size:15px;color:var(--soft);font-weight:600;margin:26px 0 8px}
 .fila li.edl .acoes{margin-top:10px}
 .timer{margin-top:14px;background:#081f3d;border-radius:14px;padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .timer .rel{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--neon);line-height:1}
+.timer .fx{display:flex;gap:5px;flex-wrap:wrap;flex:1 1 120px}
+.timer .fx i{width:11px;height:11px;border-radius:50%;background:var(--line)}
+.timer .fx i.ok{background:var(--neon)}
+.timer .fx i.at{background:transparent;box-shadow:inset 0 0 0 2px var(--neon)}
+.cbar{margin-top:14px;display:flex;align-items:center;gap:10px;background:#0f2a1a;border-radius:14px;padding:8px 8px 8px 14px;box-shadow:inset 0 0 0 1px #39ff1455}
+.cbar b{font-variant-numeric:tabular-nums;color:var(--neon)}
+.cbar span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gr{background:var(--card);border-radius:22px;padding:18px 18px 16px;box-shadow:inset 0 0 0 1px var(--line)}
+.gr .tabs{display:flex;gap:6px;margin-bottom:12px}
+.gr .tabs button{min-height:34px;border-radius:999px;border:0;background:#0a2140;color:var(--soft);font-weight:600;padding:0 12px;font-size:13px}
+.gr .tabs button.on{background:var(--neon);color:#071a33}
+.gr .ln{display:grid;grid-template-columns:92px minmax(0,1fr) 64px;align-items:center;gap:10px;padding:5px 0}
+.gr .ln b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gr .ln small{text-align:right;color:var(--soft);font-variant-numeric:tabular-nums}
+.qd{display:flex;gap:4px}
+.qd i{width:14px;height:14px;border-radius:3px;background:var(--line)}
+.qd i.ok{background:var(--neon)}
+.gr .dias{display:flex;align-items:flex-end;gap:8px;height:84px;margin-top:14px;padding-top:6px;border-top:1px solid var(--line)}
+.gr .dia{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--mute)}
+.gr .dia i{display:block;width:100%;max-width:28px;border-radius:5px 5px 2px 2px;background:var(--roxo);min-height:2px}
+.gr .dia.hj{color:var(--neon)}.gr .dia.hj i{background:var(--neon)}
+.gr .tot{margin-top:10px;color:var(--soft);font-size:13px}
+.gr .vz{color:var(--mute);font-size:14px;margin:4px 0}
+.aba{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:15;writing-mode:vertical-rl;border:0;border-radius:14px 0 0 14px;background:var(--card);color:var(--ink);font-weight:700;padding:16px 10px;box-shadow:inset 0 0 0 1px var(--line),0 6px 24px #0007;cursor:pointer}
+.aba:hover{color:var(--neon)}
 .timer .rel.fim{color:var(--red);animation:pisca 1s steps(2) infinite}
 @keyframes pisca{50%{opacity:.35}}
 .timer .barra{flex:1 1 120px;height:8px;border-radius:9px;background:var(--line);overflow:hidden}
@@ -150,12 +177,14 @@ h3{font-size:15px;color:var(--soft);font-weight:600;margin:26px 0 8px}
 .atalhos a{min-height:40px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:999px;background:#0a2140;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
 .atalhos a.wa{box-shadow:inset 0 0 0 1px #25d366;color:#7dffb0}
 </style>
+<h3>Onde foi meu tempo</h3>
+<section class="gr" id="graf"></section>
 <h3>Cadernos das áreas</h3>
 <div class="areas" id="areas"></div>
 
 <section class="painel" id="painel" hidden>
   <div class="in">
-    <div class="cab"><h2 id="pTit"></h2><span class="cont" id="pSalvo"></span><button class="bt lev" id="pFechar">Fechar</button></div>
+    <div class="cab"><h2 id="pTit"></h2><span class="cont" id="pSalvo"></span><button class="bt lev" id="pRecolher" hidden>⇥ recolher</button><button class="bt lev" id="pFechar">Fechar</button></div>
     <textarea id="aNota" placeholder="Escreve solto aqui: limites dos cartões, telefones, horário de funcionamento, passo a passo, senhas NÃO 🙂…"></textarea>
     <p class="dica">Salva sozinho. Telefone vira botão de WhatsApp e link vira botão.</p>
     <div class="atalhos" id="atalhos"></div>
@@ -166,6 +195,7 @@ h3{font-size:15px;color:var(--soft);font-weight:600;margin:26px 0 8px}
     <ul class="fila feitas" id="pFeitas"></ul>
   </div>
 </section>
+<button class="aba" id="aba" hidden></button>
 
 <details style="margin-top:22px">
   <summary style="color:var(--soft);font-weight:600;cursor:pointer;min-height:44px;display:flex;align-items:center" id="sFeitas">Feitas</summary>
@@ -207,16 +237,13 @@ function render() {
       ${f.area ? `<button class="chip bt2" data-area="${esc(f.area)}">📒 ${esc(f.area)}</button>` : ""}${f.tempo ? `<span class="tempo">⏱ ${durTxt(f.tempo)} dedicados</span>` : ""}
       <div class="passo"><span>próximo passo</span><b>${f.passo ? esc(f.passo) : "Qual é o menor passo? Toque em Editar."}</b></div>
       ${f.notas ? `<p class="notas">${esc(f.notas)}</p>` : ""}
-      ${blocoTimer(f)}
+      ${blocoCrono(f)}
       <div class="acoes" id="acoesF">
         <button class="bt pri" data-a="passo">Fiz esse passo</button>
-        ${timer && timer.id === f.id ? "" : `<button class="bt" data-a="timer">⏱ Timer</button>`}
+        ${crono && crono.id === f.id ? "" : `<button class="bt" data-a="cIniciar">▶ Cronômetro</button>`}
         <button class="bt" data-a="concluir">Resolvida</button>
         <button class="bt" data-a="depois">Mais tarde</button>
         <button class="bt lev" data-a="editar">Editar</button>
-      </div>
-      <div class="escolhe" id="escTimer" hidden>
-        <button class="bt" data-min="10">1 ficha · 10 min</button><button class="bt" data-min="20">2 · 20 min</button><button class="bt" data-min="30">3 · 30 min</button><button class="bt" data-min="60">6 · 1h</button>
       </div>
       <div class="ed" id="novoPasso" hidden>
         <label>E o próximo passo?<input id="npIn" placeholder="ou deixa vazio se acabou"></label>
@@ -240,7 +267,7 @@ function render() {
   $("bMais").hidden = !gn;
   $("bMais").textContent = mostrarGuard ? "esconder as guardadas" : `+ ${gn} guardada${gn > 1 ? "s" : ""}`;
   $("guard").hidden = true;
-  renderAreas(); ladoDesk(); if (areaAberta) renderPainelListas();
+  renderAreas(); renderCbar(); renderGraf(); ladoDesk(); if (areaAberta) renderPainelListas();
   $("sFeitas").textContent = `Feitas (${fe.length})`;
   $("feitas").innerHTML = fe.slice(0, 15).map(i => `<li><span class="t">${esc(i.titulo)}</span><button data-volta="${esc(i.id)}">voltar</button></li>`).join("");
 }
@@ -271,6 +298,9 @@ function guardaLocal() { ls.set("pend_itens", itens); }
 async function api(corpo) {
   const r = await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ chave, ...corpo }) });
   const j = await r.json();
+  const podeSync = corpo.acao === "pend_listar" ? fila === 0 : fila <= 1;
+  if (j.sessoes && podeSync) { sessoes = j.sessoes; ls.set("pend_sess", sessoes); }
+  if ("crono" in j && podeSync) { const c = j.crono; if (JSON.stringify(c) !== JSON.stringify(crono && { id: crono.id, titulo: c?.titulo, ini: crono.ini })) { crono = c ? { id: c.id, titulo: c.titulo, ini: c.ini } : null; ls.set("pend_crono", crono); } }
   if (j.lembretes) { const v = new Set(); lembretes = j.lembretes.filter(l => !v.has(l.nome) && v.add(l.nome)); ls.set("pend_lemb", lembretes); renderLemb(); }
   if (!j.ok && j.erro === "senha") { pedirSenha("Senha errada. Tenta de novo."); throw new Error("senha"); }
   return j;
@@ -296,40 +326,85 @@ async function apagar(id) {
   catch (e) { fila--; if (String(e.message) !== "senha") $("status").textContent = "Não excluiu (sem internet?). Tenta de novo depois."; }
 }
 
-// ---------- timer (fica guardado no aparelho: fecha e abre que ele continua) ----------
-let timer = ls.get("pend_timer", null), audio = null;
-function mmss(ms) { const t = Math.max(0, Math.ceil(ms / 1000)); return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); }
-function blocoTimer(f) {
-  if (!timer || timer.id !== f.id) return "";
-  const resta = timer.fim - Date.now(), fr = Math.min(1, Math.max(0, 1 - resta / (timer.min * 60000)));
-  return `<div class="timer"><span class="rel${resta <= 0 ? " fim" : ""}" id="tRel">${resta <= 0 ? "00:00" : mmss(resta)}</span>
-    <span class="barra"><i id="tBar" style="width:${(fr * 100).toFixed(1)}%"></i></span>
-    <div class="acoes"><button class="bt" data-a="tMais">+1 ficha</button><button class="bt lev" data-a="tParar">${resta <= 0 ? "Ok" : "Parar"}</button></div></div>`;
-}
-function iniciarTimer(f, min) {
-  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch {}
-  if (timer) contabilizar(Date.now());
-  timer = { id: f.id, min, ini: Date.now(), fim: Date.now() + min * 60000, tocou: false, contado: false }; ls.set("pend_timer", timer); render();
-}
+// ---------- cronômetro (corre pra cima; o tempo vai pra pendência quando para) ----------
+let crono = ls.get("pend_crono", null), sessoes = ls.get("pend_sess", []), periodo = ls.get("pend_per", 7);
 function durTxt(m) { m = Math.round(m); return m >= 60 ? Math.floor(m / 60) + "h" + (m % 60 ? String(m % 60).padStart(2, "0") : "") : m + " min"; }
-function contabilizar(ate) {
-  if (!timer || timer.contado) return;
-  const i = acha(timer.id); timer.contado = true; ls.set("pend_timer", timer);
-  const min = Math.round((Math.min(ate, timer.fim) - (timer.ini || timer.fim - timer.min * 60000)) / 60000);
-  if (i && min > 0) { i.tempo = (Number(i.tempo) || 0) + min; salvar(i); }
+function hms(ms) { const t = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60; return (h ? h + ":" : "") + String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0"); }
+function bolinhas(ms) {
+  const min = ms / 60000, n = Math.floor(min / 10), mostra = Math.min(Math.max(n + 1, 3), 18);
+  let h = ""; for (let k = 0; k < mostra; k++) h += `<i class="${k < n ? "ok" : (k === n ? "at" : "")}"></i>`;
+  return h;
 }
-function pararTimer() { contabilizar(Date.now()); timer = null; ls.set("pend_timer", null); document.title = "Pendências"; render(); }
-function apito() {
-  try { if (!audio) return; [0, 0.35, 0.7].forEach(t => { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = 880; o.connect(g); g.connect(audio.destination); g.gain.setValueAtTime(0.25, audio.currentTime + t); g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + t + 0.3); o.start(audio.currentTime + t); o.stop(audio.currentTime + t + 0.3); }); } catch {}
-  try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch {}
+function blocoCrono(f) {
+  if (!crono || crono.id !== f.id) return "";
+  const ms = Date.now() - crono.ini;
+  return `<div class="timer"><span class="rel" id="tRel">${hms(ms)}</span><span class="fx" id="tFx" title="cada bolinha = 1 ficha (10 min)">${bolinhas(ms)}</span>
+    <div class="acoes"><button class="bt" data-a="cParar">⏸ Parar</button></div></div>`;
+}
+function renderCbar() {
+  const el = $("cbar"), f = abertas()[0];
+  el.hidden = !crono || (f && f.id === crono.id);
+  if (el.hidden) return;
+  el.innerHTML = `⏱ <b id="cbRel">${hms(Date.now() - crono.ini)}</b><span>${esc(acha(crono.id)?.titulo || crono.titulo || "")}</span><button class="bt" data-foco="${esc(crono.id)}">ver</button><button class="bt lev" data-cparar="1">⏸ parar</button>`;
+}
+async function cronoApi(corpo) {
+  fila++;
+  try { const j = await api(corpo); fila--; if (fila === 0 && !ocupado()) { itens = limpa(j.itens || itens); guardaLocal(); render(); } }
+  catch (e) { fila--; if (String(e.message) !== "senha") $("status").textContent = "Sem internet: o cronômetro não sincronizou."; }
+}
+function somaLocal() {   // soma já na tela (a planilha confirma depois)
+  if (!crono) return;
+  const min = Math.round((Date.now() - crono.ini) / 60000), i = acha(crono.id);
+  if (i && min >= 1) { i.tempo = (Number(i.tempo) || 0) + min; sessoes.push({ ini: crono.ini, min, id: i.id, titulo: i.titulo, area: i.area }); ls.set("pend_sess", sessoes); }
+}
+function iniciarCrono(f) {
+  if (crono && crono.id === f.id) return;
+  somaLocal();
+  crono = { id: f.id, titulo: f.titulo, ini: Date.now() }; ls.set("pend_crono", crono); render();
+  cronoApi({ acao: "pend_crono_iniciar", id: f.id, ini: crono.ini });
+}
+function pararCrono() {
+  if (!crono) return;
+  somaLocal(); crono = null; ls.set("pend_crono", null); document.title = "Pendências"; render();
+  cronoApi({ acao: "pend_crono_parar" });
 }
 setInterval(() => {
-  if (!timer) return;
-  const resta = timer.fim - Date.now(), el = $("tRel");
-  document.title = (resta > 0 ? mmss(resta) : "⏰ acabou") + " · Pendências";
-  if (resta <= 0 && !timer.tocou) { timer.tocou = true; contabilizar(timer.fim); apito(); render(); return; }
-  if (el && resta > 0) { el.textContent = mmss(resta); const b = $("tBar"); if (b) b.style.width = (Math.min(1, 1 - resta / (timer.min * 60000)) * 100).toFixed(1) + "%"; }
+  if (!crono) return;
+  const ms = Date.now() - crono.ini;
+  document.title = hms(ms) + " · " + (acha(crono.id)?.titulo || "Pendências");
+  const el = $("tRel"); if (el) el.textContent = hms(ms);
+  const fx = $("tFx"); if (fx && fx.children.length !== Math.min(Math.max(Math.floor(ms / 600000) + 1, 3), 18)) fx.innerHTML = bolinhas(ms);
+  else if (fx && ms % 600000 < 1000) fx.innerHTML = bolinhas(ms);
+  const cb = $("cbRel"); if (cb) cb.textContent = hms(ms);
 }, 1000);
+$("cbar").addEventListener("click", e => { if (e.target.closest("[data-cparar]")) pararCrono(); });
+
+// ---------- gráfico: onde foi meu tempo ----------
+const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+function renderGraf() {
+  const el = $("graf"), agora = Date.now();
+  let porArea = {}, total = 0;
+  if (periodo === 0) itens.forEach(i => { if (i.status !== "nota" && i.tempo) { porArea[i.area || "Sem área"] = (porArea[i.area || "Sem área"] || 0) + i.tempo; } });
+  else sessoes.forEach(x => { if (agora - x.ini <= periodo * 864e5) porArea[x.area || "Sem área"] = (porArea[x.area || "Sem área"] || 0) + x.min; });
+  if (crono) { const a = acha(crono.id)?.area || "Sem área", m = Math.floor((agora - crono.ini) / 60000); porArea[a] = (porArea[a] || 0) + m; }
+  const lista = Object.entries(porArea).filter(([, m]) => m > 0).sort((a, b) => b[1] - a[1]);
+  lista.forEach(([, m]) => total += m);
+  const max = lista.length ? lista[0][1] : 1;
+  const tabs = [[7, "7 dias"], [30, "30 dias"], [0, "desde sempre"]].map(([v, t]) => `<button data-per="${v}" class="${periodo === v ? "on" : ""}">${t}</button>`).join("");
+  let h = `<div class="tabs">${tabs}</div>`;
+  if (!lista.length) h += `<p class="vz">Nada cronometrado ainda nesse período. Aperta ▶ Cronômetro numa pendência.</p>`;
+  else h += lista.map(([a, m]) => { const n = Math.max(1, Math.round(m / max * 10)); return `<div class="ln"><b>${esc(a)}</b><span class="qd">${Array.from({ length: 10 }, (_, k) => `<i class="${k < n ? "ok" : ""}"></i>`).join("")}</span><small>${durTxt(m)}</small></div>`; }).join("")
+    + `<p class="tot">Total: <b>${durTxt(total)}</b>${periodo ? ` em ${periodo} dias` : ""}</p>`;
+  // últimos 7 dias, um tracinho por dia
+  const hoje0 = new Date(); hoje0.setHours(0, 0, 0, 0);
+  const dias = Array.from({ length: 7 }, (_, k) => { const d = new Date(hoje0); d.setDate(d.getDate() - (6 - k)); return { d, m: 0 }; });
+  sessoes.forEach(x => { const d = new Date(x.ini); d.setHours(0, 0, 0, 0); const k = dias.findIndex(y => y.d.getTime() === d.getTime()); if (k >= 0) dias[k].m += x.min; });
+  if (crono) dias[6].m += Math.floor((agora - crono.ini) / 60000);
+  const dm = Math.max(30, ...dias.map(x => x.m));
+  h += `<div class="dias">${dias.map((x, k) => `<div class="dia${k === 6 ? " hj" : ""}" title="${durTxt(x.m)}"><i style="height:${Math.round(x.m / dm * 56) + 2}px"></i>${k === 6 ? "hoje" : DIAS[x.d.getDay()]}</div>`).join("")}</div>`;
+  el.innerHTML = h;
+}
+$("graf").addEventListener("click", e => { const b = e.target.closest("[data-per]"); if (b) { periodo = Number(b.dataset.per); ls.set("pend_per", periodo); renderGraf(); } });
 
 // ---------- arrastar pra mudar a ordem (segura no ⋮⋮) ----------
 (() => {
@@ -362,7 +437,7 @@ setInterval(() => {
 })();
 
 // ---------- cadernos das áreas ----------
-let areaAberta = null, tNota = null, escolhida = null;
+let areaAberta = null, tNota = null, escolhida = null, ladoAberto = ls.get("pend_lado", false);
 const desk = matchMedia("(min-width:1000px)");
 const ocupado = () => editando || !!editId || arrastando || document.activeElement === $("aNota");
 const idNota = a => "nota-" + a.normalize("NFD").replace(/[^\w]/g, "").toLowerCase();
@@ -401,13 +476,18 @@ function fecharArea() {
   areaAberta = null; $("painel").hidden = true; document.body.style.overflow = ""; render();
 }
 function ladoDesk() {
-  if (!desk.matches || !chave || !carregou) return;
+  if (!desk.matches || !chave || !carregou) { $("aba").hidden = true; $("wrapP")?.classList.remove("semLado"); return; }
   const alvo = escolhida || abertas()[0]?.area || AREAS[0];
+  document.querySelector(".wrap").classList.toggle("semLado", !ladoAberto);
+  $("aba").hidden = ladoAberto; $("aba").textContent = "📒 " + alvo; $("pRecolher").hidden = !ladoAberto;
+  if (!ladoAberto) { if (!$("painel").hidden) { salvarNotaJa(); $("painel").hidden = true; } areaAberta = null; return; }
   if (document.activeElement === $("aNota")) return;
   if (alvo !== areaAberta || $("painel").hidden) abrirArea(alvo);
   else { const t = notaDe(alvo)?.notas || ""; if ($("aNota").value !== t && !tNota) { $("aNota").value = t; $("atalhos").innerHTML = atalhos(t); } }
 }
-desk.addEventListener("change", () => { if (!desk.matches) { $("painel").hidden = true; areaAberta = null; escolhida = null; document.body.style.overflow = ""; } render(); });
+desk.addEventListener("change", () => { if (!desk.matches) { $("painel").hidden = true; areaAberta = null; escolhida = null; document.body.style.overflow = ""; $("aba").hidden = true; document.querySelector(".wrap").classList.remove("semLado"); } render(); });
+$("aba").addEventListener("click", () => { ladoAberto = true; ls.set("pend_lado", true); render(); });
+$("pRecolher").addEventListener("click", () => { ladoAberto = false; ls.set("pend_lado", false); escolhida = null; render(); });
 function salvarNotaJa() {
   if (!areaAberta || !tNota) return; clearTimeout(tNota); tNota = null;
   let n = notaDe(areaAberta);
@@ -423,7 +503,7 @@ $("pNova").addEventListener("submit", e => {
   const i = { id: "p" + Date.now().toString(36), titulo: t, area: areaAberta, passo: "", notas: "", status: "aberta", ordem: maxOrdem() + 1, criada: Date.now() };
   itens.push(i); $("pNTit").value = ""; render(); salvar(i);
 });
-document.addEventListener("click", e => { const b = e.target.closest("[data-area]"); if (!b) return; if (desk.matches) { const a = b.dataset.area; escolhida = (a === abertas()[0]?.area) ? null : a; abrirArea(a); } else abrirArea(b.dataset.area); });
+document.addEventListener("click", e => { const b = e.target.closest("[data-area]"); if (!b) return; if (desk.matches) { const a = b.dataset.area; escolhida = (a === abertas()[0]?.area) ? null : a; ladoAberto = true; ls.set("pend_lado", true); render(); } else abrirArea(b.dataset.area); });
 // "agora" dentro do caderno: fecha o caderno e mostra a pendência lá em cima
 $("pFila").addEventListener("click", e => { if (e.target.closest("[data-foco]")) setTimeout(() => { if (desk.matches) { escolhida = null; render(); } else fecharArea(); }, 0); });
 
@@ -437,8 +517,7 @@ const maxOrdem = () => Math.max(0, ...itens.map(i => i.ordem ?? 0));
 const acha = id => itens.find(i => i.id === id);
 
 $("foco").addEventListener("click", e => {
-  const mb = e.target.closest("[data-min]");
-  if (mb) { const f0 = abertas()[0]; if (f0) iniciarTimer(f0, Number(mb.dataset.min)); return; }
+
   const a = e.target.closest("[data-a]")?.dataset.a; if (!a) return;
   const f = abertas()[0]; if (!f) return;
   if (a === "editar") { editando = true; render(); $("ePasso")?.focus(); return; }
@@ -447,22 +526,21 @@ $("foco").addEventListener("click", e => {
     const n = { ...f, titulo: $("eTit").value.trim() || f.titulo, passo: $("ePasso").value.trim(), area: $("eArea").value, notas: $("eNotas").value.trim() };
     Object.assign(f, n); editando = false; render(); salvar(f); return;
   }
-  if (a === "timer") { $("escTimer").hidden = !$("escTimer").hidden; return; }
-  if (a === "tParar") { pararTimer(); return; }
-  if (a === "tMais") { if (timer) { if (timer.contado) { timer.ini = Date.now(); timer.fim = Date.now() + 10 * 60000; timer.min = 10; timer.contado = false; } else { timer.fim += 10 * 60000; timer.min += 10; } timer.tocou = false; ls.set("pend_timer", timer); render(); } return; }
+  if (a === "cIniciar") { const f0 = abertas()[0]; if (f0) iniciarCrono(f0); return; }
+  if (a === "cParar") { pararCrono(); return; }
   if (a === "passo") { $("acoesF").hidden = true; $("novoPasso").hidden = false; $("npIn").focus(); return; }
   if (a === "okPasso") { const v = $("npIn").value.trim(); if (!v) { concluir(f); return; } f.notas = ((f.notas ? f.notas + "\n" : "") + "✓ " + (f.passo || "passo")).trim(); f.passo = v; render(); salvar(f); return; }
   if (a === "acabou" || a === "concluir") { concluir(f); return; }
   if (a === "depois") { f.ordem = maxOrdem() + 1; render(); salvar(f); }
 });
-function concluir(f) { if (timer && timer.id === f.id) pararTimer(); f.status = "feita"; f.feita = Date.now(); render(); salvar(f); }
+function concluir(f) { if (crono && crono.id === f.id) pararCrono(); f.status = "feita"; f.feita = Date.now(); render(); salvar(f); }
 
 document.addEventListener("click", e => {
   const ed = e.target.closest("[data-ed]"), de = e.target.closest("[data-del]"), ls1 = e.target.closest("[data-lsalvar]"), lc = e.target.closest("[data-lcancel]");
   if (ed) { editId = ed.dataset.ed; render(); $("lTit")?.focus(); return; }
   if (lc) { editId = null; render(); return; }
   if (ls1) { const i = acha(ls1.dataset.lsalvar); if (i) { i.titulo = $("lTit").value.trim() || i.titulo; i.passo = $("lPasso").value.trim(); i.area = $("lArea").value; i.notas = $("lNotas").value.trim(); editId = null; render(); salvar(i); } return; }
-  if (de) { const i = acha(de.dataset.del); if (i && confirm("Excluir \"" + i.titulo + "\"?\n\nSome de vez (se for só pra tirar da frente, use Resolvida).")) { itens = itens.filter(x => x !== i); if (timer && timer.id === i.id) pararTimer(); render(); apagar(i.id); } return; }
+  if (de) { const i = acha(de.dataset.del); if (i && confirm("Excluir \"" + i.titulo + "\"?\n\nSome de vez (se for só pra tirar da frente, use Resolvida).")) { itens = itens.filter(x => x !== i); if (crono && crono.id === i.id) pararCrono(); render(); apagar(i.id); } return; }
   const fo = e.target.closest("[data-foco]"), vo = e.target.closest("[data-volta]");
   if (fo) { const i = acha(fo.dataset.foco); if (i) { i.ordem = minOrdem() - 1; editando = false; render(); salvar(i); scrollTo({ top: 0, behavior: "smooth" }); } }
   if (vo) { const i = acha(vo.dataset.volta); if (i) { i.status = "aberta"; delete i.feita; i.ordem = maxOrdem() + 1; render(); salvar(i); } }
