@@ -68,6 +68,25 @@ h1{margin:0;font-size:34px;line-height:1.05;font-weight:800}
   <p>Primeira vez neste aparelho: digita a senha do QG.</p>
   <form id="fLogin"><input id="senha" type="password" autocomplete="current-password" aria-label="Senha do QG"><button class="bt pri">Entrar</button></form>
 </section>
+<style>
+.lemb{margin-top:14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.lemb .rl{font-size:13px;color:var(--soft);font-weight:600;margin-right:4px}
+.lb{display:inline-flex;align-items:center;gap:6px;max-width:100%;background:var(--card);border-radius:999px;padding:3px 4px 3px 12px;font-size:13px;box-shadow:inset 0 0 0 1px var(--line)}
+.lb.ATRASADO{box-shadow:inset 0 0 0 1px #ff7a6b88}
+.lb span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+.lb button{min-width:32px;min-height:32px;border-radius:999px;border:0;background:#0a2140;color:var(--neon);font-weight:800}
+.lemb .mais{margin:0;min-height:32px;font-size:13px}
+.tempo{display:inline-block;margin:0 0 12px 8px;font-size:13px;color:var(--soft)}
+@media (min-width:1000px){
+  .wrap{max-width:1320px;display:grid;grid-template-columns:minmax(0,640px) minmax(0,1fr);column-gap:32px;align-items:start}
+  .wrap>*{grid-column:1}
+  .wrap .painel{position:sticky;top:16px;inset:auto;z-index:1;grid-column:2;grid-row:1/span 60;height:calc(100vh - 32px);border-radius:22px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);padding:20px 20px 24px}
+  .wrap .painel .in{max-width:none}
+  .wrap .painel textarea{min-height:38vh;background:#081f3d}
+  .wrap .painel h2{font-size:24px}
+}
+</style>
+<section class="lemb" id="lemb" hidden></section>
 <section class="foco" id="foco" aria-live="polite"></section>
 
 <style>
@@ -185,7 +204,7 @@ function render() {
   } else {
     foco.innerHTML = `<span class="rot">Agora, só isso</span>
       <h2>${esc(f.titulo)}</h2>
-      ${f.area ? `<button class="chip bt2" data-area="${esc(f.area)}">📒 ${esc(f.area)}</button>` : ""}
+      ${f.area ? `<button class="chip bt2" data-area="${esc(f.area)}">📒 ${esc(f.area)}</button>` : ""}${f.tempo ? `<span class="tempo">⏱ ${durTxt(f.tempo)} dedicados</span>` : ""}
       <div class="passo"><span>próximo passo</span><b>${f.passo ? esc(f.passo) : "Qual é o menor passo? Toque em Editar."}</b></div>
       ${f.notas ? `<p class="notas">${esc(f.notas)}</p>` : ""}
       ${blocoTimer(f)}
@@ -214,14 +233,14 @@ function render() {
         <label>Anotações<textarea id="lNotas">${esc(i.notas)}</textarea></label>
       </div>
       <div class="acoes"><button class="bt pri" data-lsalvar="${esc(i.id)}">Salvar</button><button class="bt lev" data-lcancel="1">Cancelar</button></div></li>`
-    : `<li data-id="${esc(i.id)}"${k >= 3 ? ' class="g"' : ""}><span class="arr" aria-label="Arrastar pra mudar a ordem">⋮⋮</span><span class="t">${esc(i.titulo)}${i.passo ? `<span class="p">${esc(i.passo)}</span>` : ""}</span>${i.area ? `<span class="a">${esc(i.area)}</span>` : ""}<button data-ed="${esc(i.id)}" aria-label="Alterar">✎</button><button class="x" data-del="${esc(i.id)}" aria-label="Excluir">✕</button><button data-foco="${esc(i.id)}" aria-label="Focar agora">agora</button></li>`;
+    : `<li data-id="${esc(i.id)}"${k >= 3 ? ' class="g"' : ""}><span class="arr" aria-label="Arrastar pra mudar a ordem">⋮⋮</span><span class="t">${esc(i.titulo)}${i.passo || i.tempo ? `<span class="p">${esc(i.passo)}${i.passo && i.tempo ? " · " : ""}${i.tempo ? "⏱ " + durTxt(i.tempo) : ""}</span>` : ""}</span>${i.area ? `<span class="a">${esc(i.area)}</span>` : ""}<button data-ed="${esc(i.id)}" aria-label="Alterar">✎</button><button class="x" data-del="${esc(i.id)}" aria-label="Excluir">✕</button><button data-foco="${esc(i.id)}" aria-label="Focar agora">agora</button></li>`;
   $("fila").innerHTML = resto.map(linha).join("");
   $("fila").classList.toggle("ver", mostrarGuard);
   const gn = Math.max(0, resto.length - 3);
   $("bMais").hidden = !gn;
   $("bMais").textContent = mostrarGuard ? "esconder as guardadas" : `+ ${gn} guardada${gn > 1 ? "s" : ""}`;
   $("guard").hidden = true;
-  renderAreas(); if (areaAberta) renderPainelListas();
+  renderAreas(); ladoDesk(); if (areaAberta) renderPainelListas();
   $("sFeitas").textContent = `Feitas (${fe.length})`;
   $("feitas").innerHTML = fe.slice(0, 15).map(i => `<li><span class="t">${esc(i.titulo)}</span><button data-volta="${esc(i.id)}">voltar</button></li>`).join("");
 }
@@ -231,12 +250,28 @@ const API = "https://script.google.com/macros/s/AKfycbwpJr1SgSw17bvLVKlBDI3iLi4C
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
              set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 let chave = ls.get("pend_chave", "");
+let lembretes = ls.get("pend_lemb", []), verLemb = false;
+function renderLemb() {
+  const el = $("lemb"); el.hidden = !lembretes.length; if (!lembretes.length) return;
+  const vis = verLemb ? lembretes : lembretes.slice(0, 4), resto = lembretes.length - vis.length;
+  el.innerHTML = `<span class="rl">Lembretes</span>` + vis.map(l => `<span class="lb ${esc(l.status)}" title="${esc(l.status)}: ${esc(l.nome)}"><span>${esc(l.nome)}</span><button data-lemb="${esc(l.nome)}" aria-label="Feito">✓</button></span>`).join("")
+    + (resto ? `<button class="mais" data-lver="1">+${resto}</button>` : (verLemb && lembretes.length > 4 ? `<button class="mais" data-lver="1">menos</button>` : ""));
+}
+$("lemb").addEventListener("click", e => {
+  if (e.target.closest("[data-lver]")) { verLemb = !verLemb; renderLemb(); return; }
+  const b = e.target.closest("[data-lemb]"); if (!b) return;
+  const nome = b.dataset.lemb; lembretes = lembretes.filter(l => l.nome !== nome); ls.set("pend_lemb", lembretes); renderLemb();
+  fila++; $("status").textContent = "marcando lembrete…";
+  api({ acao: "pend_lembrete", nome }).then(() => { fila--; $("status").textContent = "lembrete feito ✓"; setTimeout(() => { if (fila === 0) $("status").textContent = ""; }, 1500); })
+    .catch(() => { fila--; $("status").textContent = "Não marcou o lembrete (sem internet?)."; });
+});
 let fila = 0;   // quantas gravações ainda indo pra planilha
-const limpa = arr => arr.map(i => ({ ...i, ordem: Number(i.ordem) || 0, criada: Number(i.criada) || 0, feita: Number(i.feita) || 0, status: i.status || "aberta" }));
+const limpa = arr => arr.map(i => ({ ...i, tempo: Number(i.tempo) || 0, ordem: Number(i.ordem) || 0, criada: Number(i.criada) || 0, feita: Number(i.feita) || 0, status: i.status || "aberta" }));
 function guardaLocal() { ls.set("pend_itens", itens); }
 async function api(corpo) {
   const r = await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ chave, ...corpo }) });
   const j = await r.json();
+  if (j.lembretes) { const v = new Set(); lembretes = j.lembretes.filter(l => !v.has(l.nome) && v.add(l.nome)); ls.set("pend_lemb", lembretes); renderLemb(); }
   if (!j.ok && j.erro === "senha") { pedirSenha("Senha errada. Tenta de novo."); throw new Error("senha"); }
   return j;
 }
@@ -273,9 +308,17 @@ function blocoTimer(f) {
 }
 function iniciarTimer(f, min) {
   try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch {}
-  timer = { id: f.id, min, fim: Date.now() + min * 60000, tocou: false }; ls.set("pend_timer", timer); render();
+  if (timer) contabilizar(Date.now());
+  timer = { id: f.id, min, ini: Date.now(), fim: Date.now() + min * 60000, tocou: false, contado: false }; ls.set("pend_timer", timer); render();
 }
-function pararTimer() { timer = null; ls.set("pend_timer", null); document.title = "Pendências"; render(); }
+function durTxt(m) { m = Math.round(m); return m >= 60 ? Math.floor(m / 60) + "h" + (m % 60 ? String(m % 60).padStart(2, "0") : "") : m + " min"; }
+function contabilizar(ate) {
+  if (!timer || timer.contado) return;
+  const i = acha(timer.id); timer.contado = true; ls.set("pend_timer", timer);
+  const min = Math.round((Math.min(ate, timer.fim) - (timer.ini || timer.fim - timer.min * 60000)) / 60000);
+  if (i && min > 0) { i.tempo = (Number(i.tempo) || 0) + min; salvar(i); }
+}
+function pararTimer() { contabilizar(Date.now()); timer = null; ls.set("pend_timer", null); document.title = "Pendências"; render(); }
 function apito() {
   try { if (!audio) return; [0, 0.35, 0.7].forEach(t => { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = 880; o.connect(g); g.connect(audio.destination); g.gain.setValueAtTime(0.25, audio.currentTime + t); g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + t + 0.3); o.start(audio.currentTime + t); o.stop(audio.currentTime + t + 0.3); }); } catch {}
   try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch {}
@@ -284,7 +327,7 @@ setInterval(() => {
   if (!timer) return;
   const resta = timer.fim - Date.now(), el = $("tRel");
   document.title = (resta > 0 ? mmss(resta) : "⏰ acabou") + " · Pendências";
-  if (resta <= 0 && !timer.tocou) { timer.tocou = true; ls.set("pend_timer", timer); apito(); render(); return; }
+  if (resta <= 0 && !timer.tocou) { timer.tocou = true; contabilizar(timer.fim); apito(); render(); return; }
   if (el && resta > 0) { el.textContent = mmss(resta); const b = $("tBar"); if (b) b.style.width = (Math.min(1, 1 - resta / (timer.min * 60000)) * 100).toFixed(1) + "%"; }
 }, 1000);
 
@@ -319,7 +362,8 @@ setInterval(() => {
 })();
 
 // ---------- cadernos das áreas ----------
-let areaAberta = null, tNota = null;
+let areaAberta = null, tNota = null, escolhida = null;
+const desk = matchMedia("(min-width:1000px)");
 const ocupado = () => editando || !!editId || arrastando || document.activeElement === $("aNota");
 const idNota = a => "nota-" + a.normalize("NFD").replace(/[^\w]/g, "").toLowerCase();
 const notaDe = a => itens.find(i => i.id === idNota(a));
@@ -345,11 +389,25 @@ function renderPainelListas() {
   $("pFeitas").innerHTML = fe.slice(0, 20).map(i => `<li><span class="t">${esc(i.titulo)}</span><button data-volta="${esc(i.id)}">voltar</button></li>`).join("");
 }
 function abrirArea(a) {
+  salvarNotaJa(); if (!a) return;
   areaAberta = a; $("pTit").textContent = "📒 " + a; $("pSalvo").textContent = "";
   $("aNota").value = notaDe(a)?.notas || ""; $("atalhos").innerHTML = atalhos($("aNota").value);
-  renderPainelListas(); $("painel").hidden = false; document.body.style.overflow = "hidden";
+  renderPainelListas(); $("painel").hidden = false; if (!desk.matches) document.body.style.overflow = "hidden";
+  $("pFechar").textContent = desk.matches ? (escolhida ? "↩ área da tarefa" : "") : "Fechar"; $("pFechar").hidden = desk.matches && !escolhida;
 }
-function fecharArea() { salvarNotaJa(); areaAberta = null; $("painel").hidden = true; document.body.style.overflow = ""; render(); }
+function fecharArea() {
+  salvarNotaJa(); escolhida = null;
+  if (desk.matches) { areaAberta = null; render(); return; }
+  areaAberta = null; $("painel").hidden = true; document.body.style.overflow = ""; render();
+}
+function ladoDesk() {
+  if (!desk.matches || !chave || !carregou) return;
+  const alvo = escolhida || abertas()[0]?.area || AREAS[0];
+  if (document.activeElement === $("aNota")) return;
+  if (alvo !== areaAberta || $("painel").hidden) abrirArea(alvo);
+  else { const t = notaDe(alvo)?.notas || ""; if ($("aNota").value !== t && !tNota) { $("aNota").value = t; $("atalhos").innerHTML = atalhos(t); } }
+}
+desk.addEventListener("change", () => { if (!desk.matches) { $("painel").hidden = true; areaAberta = null; escolhida = null; document.body.style.overflow = ""; } render(); });
 function salvarNotaJa() {
   if (!areaAberta || !tNota) return; clearTimeout(tNota); tNota = null;
   let n = notaDe(areaAberta);
@@ -365,9 +423,9 @@ $("pNova").addEventListener("submit", e => {
   const i = { id: "p" + Date.now().toString(36), titulo: t, area: areaAberta, passo: "", notas: "", status: "aberta", ordem: maxOrdem() + 1, criada: Date.now() };
   itens.push(i); $("pNTit").value = ""; render(); salvar(i);
 });
-document.addEventListener("click", e => { const b = e.target.closest("[data-area]"); if (b) abrirArea(b.dataset.area); });
+document.addEventListener("click", e => { const b = e.target.closest("[data-area]"); if (!b) return; if (desk.matches) { const a = b.dataset.area; escolhida = (a === abertas()[0]?.area) ? null : a; abrirArea(a); } else abrirArea(b.dataset.area); });
 // "agora" dentro do caderno: fecha o caderno e mostra a pendência lá em cima
-$("pFila").addEventListener("click", e => { if (e.target.closest("[data-foco]")) setTimeout(fecharArea, 0); });
+$("pFila").addEventListener("click", e => { if (e.target.closest("[data-foco]")) setTimeout(() => { if (desk.matches) { escolhida = null; render(); } else fecharArea(); }, 0); });
 
 function pedirSenha(msg) { $("login").hidden = false; $("foco").hidden = true; if (msg) $("status").textContent = msg; $("senha").focus(); }
 $("fLogin").addEventListener("submit", e => {
@@ -391,13 +449,13 @@ $("foco").addEventListener("click", e => {
   }
   if (a === "timer") { $("escTimer").hidden = !$("escTimer").hidden; return; }
   if (a === "tParar") { pararTimer(); return; }
-  if (a === "tMais") { if (timer) { timer.fim = Math.max(timer.fim, Date.now()) + 10 * 60000; timer.min += 10; timer.tocou = false; ls.set("pend_timer", timer); render(); } return; }
+  if (a === "tMais") { if (timer) { if (timer.contado) { timer.ini = Date.now(); timer.fim = Date.now() + 10 * 60000; timer.min = 10; timer.contado = false; } else { timer.fim += 10 * 60000; timer.min += 10; } timer.tocou = false; ls.set("pend_timer", timer); render(); } return; }
   if (a === "passo") { $("acoesF").hidden = true; $("novoPasso").hidden = false; $("npIn").focus(); return; }
   if (a === "okPasso") { const v = $("npIn").value.trim(); if (!v) { concluir(f); return; } f.notas = ((f.notas ? f.notas + "\n" : "") + "✓ " + (f.passo || "passo")).trim(); f.passo = v; render(); salvar(f); return; }
   if (a === "acabou" || a === "concluir") { concluir(f); return; }
   if (a === "depois") { f.ordem = maxOrdem() + 1; render(); salvar(f); }
 });
-function concluir(f) { f.status = "feita"; f.feita = Date.now(); render(); salvar(f); }
+function concluir(f) { if (timer && timer.id === f.id) pararTimer(); f.status = "feita"; f.feita = Date.now(); render(); salvar(f); }
 
 document.addEventListener("click", e => {
   const ed = e.target.closest("[data-ed]"), de = e.target.closest("[data-del]"), ls1 = e.target.closest("[data-lsalvar]"), lc = e.target.closest("[data-lcancel]");
@@ -420,6 +478,7 @@ $("nova").addEventListener("submit", e => {
 
 // abre já com o que estava salvo no aparelho e confere a planilha por trás
 itens = limpa(ls.get("pend_itens", []));
+renderLemb();
 if (itens.length) carregou = true;
 render();
 if (!chave) { $("status").textContent = ""; pedirSenha(""); } else { if (!carregou) $("status").textContent = "Carregando…"; else $("status").textContent = ""; carregar(); }
