@@ -102,11 +102,38 @@ button{cursor:pointer}
 .pl2 .hr{color:var(--soft);font-variant-numeric:tabular-nums}
 .pl2 .fx{color:var(--neon);font-size:13px}
 .vz{color:var(--mute);font-size:14px}
+.ce{cursor:text;border-radius:6px;padding:1px 3px;margin:-1px -3px}
+.ce:hover{background:#ffffff12;box-shadow:inset 0 -1px 0 var(--soft)}
+.ce.vaz{color:var(--mute);font-style:italic}
+.edin{font:inherit;color:var(--ink);background:#06142a;border:1px solid var(--neon);border-radius:8px;padding:3px 8px;width:100%;min-width:60px}
+select.edin{padding:3px 4px}
+.lix{width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--mute);font-size:15px}
+.lix:hover{color:var(--red);background:#ff7a6b18}
+.bl li{grid-template-columns:96px 10px minmax(0,1fr) auto auto}
+.bl .hr .ce{display:inline}
+.bl .tsel{font-size:12px;color:var(--soft);margin-top:2px}
+.tf li{grid-template-columns:36px minmax(0,1fr) auto auto}
+.tf .meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--mute);margin-top:2px}
+.tf .meta label{color:var(--mute)}
+.addB{margin-top:10px;min-height:40px;border-radius:12px;border:1px dashed var(--line);background:transparent;color:var(--soft);font-weight:600;width:100%}
+.addB:hover{border-color:var(--neon);color:var(--neon)}
+.navF{display:none;align-items:center;gap:8px;margin-left:12px}
+.navF.on{display:flex}
+.navF .n{font-weight:800;color:var(--neon);font-variant-numeric:tabular-nums}
+.navF .q{display:flex;gap:2px}
+.navF .q i{width:7px;height:14px;border-radius:2px;background:var(--line)}
+.navF .q i.ok{background:var(--neon)}
+.navF .ag{font-size:12px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+@media (max-width:640px){.navF .q{display:none}.navF .ag{max-width:110px}}
+.trc{position:relative;height:16px;display:block}
+.trc i{position:absolute;top:0;bottom:0;width:3px;border-radius:2px;background:var(--neon)}
+.trc i.al{background:#ffd23f}
 </style>
 <nav class="nav"><div class="in">
   <span class="marca"><img src="icone.png" alt="">QG</span>
   <button class="tab" data-view="hoje">Hoje</button>
   <button class="tab" data-view="pend">Pendências</button>
+  <span class="navF" id="navF"></span>
   <span class="st" id="stH"></span>
 </div></nav>
 <main class="hoje" id="vHoje" hidden>
@@ -702,7 +729,7 @@ function renderAgora() {
     ${at ? `<div class="barraA"><i id="hBar" style="width:${(fr * 100).toFixed(1)}%;background:${cor}"></i></div>` : ""}
     ${crono ? `<div class="pes" style="${pesOn ? "" : "background:#0f2a1a;color:var(--soft)"}">⏱ <b id="hCr" style="${pesOn ? "" : "color:var(--neon)"}">${hms(Date.now() - crono.ini)}</b><span>${pesOn ? "pessoal · fora do trabalho" : esc(acha(crono.id)?.titulo || crono.titulo || "")}</span></div>` : ""}
     <div class="bts">
-      <button class="v" data-q="bloco" data-m="10">1 ficha</button><button class="v" data-q="bloco" data-m="40">4 fichas</button><button class="v" data-q="bloco" data-m="60">6 fichas</button>
+      <button class="v" data-q="bloco" data-m="10">1 ficha</button><button class="v" data-q="bloco" data-m="30">3 fichas</button><button class="v" data-q="bloco" data-m="50">5 fichas</button>
       <button data-q="mais" data-m="10">+1 ficha</button><button data-q="pausa" data-m="10">Pausa</button><button class="l" data-q="almoco" data-m="90">Almoço</button>
       <button class="p${pesOn ? " on" : ""}" data-pes="1">${pesOn ? "Parar pessoal" : "Pessoal"}</button>
     </div>`;
@@ -719,9 +746,13 @@ function renderTl() {
     <span class="ag" style="left:${pos(m)}"></span></div>
     <div class="tlh"><span>${hhmm(ini)}</span><span>agora ${hhmm(m)}</span><span>${hhmm(fim)}</span></div>
     <div class="leg"><span><i style="background:${CORT.trab}"></i>fichas</span><span><i style="background:${CORT.pausa}"></i>pausa</span><span><i style="background:${CORT.almoco}"></i>almoço</span><span><i style="background:${CORT.buffer}"></i>buffer</span><span><i style="background:${CORT.pessoal}"></i>pessoal</span><span><i style="background:#ffffff55"></i>listrado = sugestão</span></div>`;
-  h += bs.length ? `<ul class="bl">${bs.map(b => { const ag = m >= b.a && m < b.b;
-      return `<li class="${ag ? "ag" : ""}"><span class="hr">${hhmm(b.a)} – ${hhmm(b.b)}</span><span class="cor" style="background:${CORT[b.tp]}"></span><span class="t"><b>${esc(b.nome)}</b><small>${esc(b.oque || b.est || "")}</small></span><button class="ck${b.ok ? " on" : ""}" data-bok="${b.linha}" aria-label="Marcar bloco feito">✓</button></li>`; }).join("")}</ul>`
+  const tars = hoje.tarefas || [];
+  h += bs.length ? `<ul class="bl">${bs.map(b => { const ag = m >= b.a && m < b.b, min = parseInt(b.est) || "";
+      const tsel = `<select class="edin" data-cel="b" data-linha="${b.linha}" data-col="6" style="width:auto;max-width:100%;font-size:12px;border-color:var(--line);margin-top:3px"><option value="">— qual tarefa? —</option>${tars.map(t => `<option value="${t.n}"${String(b.tar) === String(t.n) ? " selected" : ""}>${esc(t.nome)}</option>`).join("")}</select>`;
+      return `<li class="${ag ? "ag" : ""}"><span class="hr">${edSpan("b", b.linha, 2, hhmm(b.a), "hora")} – ${hhmm(b.b)}<br><small>${edSpan("b", b.linha, 4, min, "num", min ? min + " min" : "min?")}</small></span><span class="cor" style="background:${CORT[b.tp]}"></span><span class="t"><b>${edSpan("b", b.linha, 3, b.nome, "nome")}</b>${b.tp === "trab" || b.tar ? tsel : (b.oque ? `<small>${esc(b.oque)}</small>` : "")}</span><button class="ck${b.ok ? " on" : ""}" data-bok="${b.linha}" aria-label="Marcar bloco feito">✓</button><button class="lix" data-lixo="bloco" data-linha="${b.linha}" aria-label="Apagar bloco">🗑</button></li>`; }).join("")}</ul>`
     : `<p class="vz" style="margin-top:12px">Nenhum bloco ainda hoje.</p>`;
+  h += `<button class="addB" data-addb="1">+ adicionar bloco (começa agora, 3 fichas · dá pra mudar clicando)</button>
+    <datalist id="dlNomes"><option>1 ficha</option><option>3 fichas</option><option>5 fichas</option><option>Pausa</option><option>Almoço</option><option>Pessoal</option><option>Buffer de acordar</option></datalist>`;
   el.innerHTML = h;
 }
 function renderFichas() {
@@ -734,25 +765,63 @@ function renderFichas() {
     <div class="chips"><span>semana <b>${sem[1] ?? "?"} de ${sem[2] ?? "?"}</b></span><span>média/dia <b>${esc(hoje.media || "–")}</b></span><span>sem. passada <b>${esc(hoje.semAnt || "–")}</b></span><span>dias na meta <b>${esc(hoje.diasMeta || "–")}</b></span></div>`;
   const mx = Math.max(meta, ...dias.map(d => parseInt(d.fichas) || 0));
   h += `<div class="d14">${dias.map((d, k) => { const n = parseInt(d.fichas) || 0;
-      return `<div class="r${k === 0 ? " hj" : ""}"><span>${esc(d.dia)}</span><span class="trc">${Array.from({ length: n }, () => "<i></i>").join("")}<span class="mt" style="left:${(meta / mx * 100).toFixed(1)}%"></span></span><small>${d.fichas === "" ? "–" : n}</small></div>`; }).join("")}</div>
-    <p class="vz" style="margin:8px 0 0;font-size:12px">1 tracinho = 1 ficha (10 min) · linha pontilhada = meta de ${meta}</p>`;
+      return `<div class="r${k === 0 ? " hj" : ""}"><span>${esc(d.dia)}</span><span class="trc">${Array.from({ length: n }, (_, j) => `<i class="${j >= meta ? "al" : ""}" style="left:calc(${(j / mx * 100).toFixed(2)}% )"></i>`).join("")}<span class="mt" style="left:${(meta / mx * 100).toFixed(2)}%"></span></span><small>${d.fichas === "" ? "–" : n}</small></div>`; }).join("")}</div>
+    <p class="vz" style="margin:8px 0 0;font-size:12px">Cada tracinho = 1 ficha (10 min). A linha pontilhada é a meta do dia (${meta} fichas): passou dela, os tracinhos ficam amarelos.</p>`;
   el.innerHTML = h;
 }
 function renderTarefas() {
   const el = $("hTar"); if (!hoje) { el.innerHTML = `<p class="vz">Carregando…</p>`; return; }
   const ts = hoje.tarefas || [];
-  el.innerHTML = (ts.length ? `<ul class="tf">${ts.map(t => `<li class="${t.feito ? "ok" : ""}"><button class="ck${t.feito ? " on" : ""}" data-tok="${t.linha}" aria-label="Feito">✓</button><span class="t"><b>${esc(t.nome)}</b><small>${esc([t.tipo, t.chegou && "chegou " + t.chegou, t.previsao && "previsão " + t.previsao + " fichas", t.fichas && "feitas " + t.fichas].filter(Boolean).join(" · "))}</small></span><span class="tp${/hoje/.test(t.namao) ? " hj" : ""}">${esc(t.namao || "")}</span></li>`).join("")}</ul>` : `<p class="vz">Nenhuma tarefa.</p>`)
-    + `<form class="novaT" id="fNovaT"><input id="nT" placeholder="Nova tarefa (ex.: S1 - vídeo do tigre)…" autocomplete="off"><button class="bt pri">Guardar</button></form>`;
+  el.innerHTML = (ts.length ? `<ul class="tf">${ts.map(t => `<li class="${t.feito ? "ok" : ""}"><button class="ck${t.feito ? " on" : ""}" data-tok="${t.linha}" aria-label="Feito">✓</button>
+      <span class="t"><b>${edSpan("t", t.linha, 11, t.nome, "txt")}</b>
+        <span class="meta"><span>${edSpan("t", t.linha, 12, t.tipo, "tipo", t.tipo || "tipo?")}</span><span>chegou ${edSpan("t", t.linha, 13, t.chegou, "txt", t.chegou || "—")}</span><span>previsão ${edSpan("t", t.linha, 15, t.previsao, "num", t.previsao ? t.previsao + " fichas" : "—")}</span><span>feitas ${edSpan("t", t.linha, 17, t.fichas, "num", t.fichas ? t.fichas + " fichas" : "—")}</span></span></span>
+      <span class="tp${/hoje/.test(t.namao) ? " hj" : ""}" title="calculado pelo 'chegou'">${esc(t.namao || "")}</span><button class="lix" data-lixo="tarefa" data-linha="${t.linha}" aria-label="Apagar tarefa">🗑</button></li>`).join("")}</ul>` : `<p class="vz">Nenhuma tarefa.</p>`)
+    + `<form class="novaT" id="fNovaT"><input id="nT" placeholder="Nova tarefa (ex.: S1 - vídeo do tigre)…" autocomplete="off"><button class="bt pri">Guardar</button></form>
+    <p class="vz" style="font-size:12px;margin:8px 0 0">Clica em qualquer texto pra mudar. "Chegou" aceita data (18/12) ou repetição (diário, seg-qua, fds).</p>`;
 }
 function renderPlano() {
   const el = $("hPlano"); if (!hoje) { el.innerHTML = `<p class="vz">Carregando…</p>`; return; }
   const p = hoje.plano || [];
   el.innerHTML = p.length ? `<ul class="pl2">${p.map(x => `<li><span class="hr">${x.ini ? esc(x.ini + " – " + x.fim) : ""}</span><span>${esc(x.nome)}</span><span class="fx">${esc(x.fichas || "")}</span></li>`).join("")}</ul>` : `<p class="vz">Sem sugestão agora.</p>`;
 }
-function renderHoje() { if (view !== "hoje") return; renderAgora(); renderTl(); renderFichas(); renderTarefas(); renderPlano(); }
+function edSpan(tipo, linha, col, valor, modo, mostra) {
+  const v = valor == null ? "" : String(valor), txt = mostra != null ? String(mostra) : (v || "—");
+  return `<span class="ce${v ? "" : " vaz"}" tabindex="0" role="button" data-cel="${tipo}" data-linha="${linha}" data-col="${col}" data-modo="${modo}" data-v="${esc(v)}">${esc(txt)}</span>`;
+}
+const editandoH = () => !!document.activeElement?.classList?.contains("edin");
+function abrirEdicao(sp) {
+  const modo = sp.dataset.modo, v = sp.dataset.v; let inp;
+  if (modo === "tipo") { inp = document.createElement("select"); ["Trabalho", "Pessoal"].forEach(o => { const op = document.createElement("option"); op.textContent = o; if (o === v) op.selected = true; inp.appendChild(op); }); }
+  else { inp = document.createElement("input"); inp.value = modo === "hora" ? (v || "") : v; if (modo === "num") { inp.inputMode = "numeric"; inp.style.width = "70px"; } if (modo === "hora") { inp.placeholder = "13:30"; inp.style.width = "70px"; } if (modo === "nome") inp.setAttribute("list", "dlNomes"); }
+  inp.className = "edin"; Object.assign(inp.dataset, { cel: sp.dataset.cel, linha: sp.dataset.linha, col: sp.dataset.col, orig: v, modo });
+  sp.replaceWith(inp); inp.focus(); if (inp.select) inp.select();
+  let feito = false;
+  const fim = salvarIt => { if (feito) return; feito = true; if (salvarIt && inp.value.trim() !== v) salvarCel(inp.dataset.cel, +inp.dataset.linha, +inp.dataset.col, inp.value.trim()); else renderHoje(true); };
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); fim(true); } if (e.key === "Escape") fim(false); });
+  inp.addEventListener("blur", () => fim(true));
+  if (inp.tagName === "SELECT") inp.addEventListener("change", () => fim(true));
+}
+async function salvarCel(tipo, linha, col, valor, extra) {
+  // mostra já na tela
+  const it = (tipo === "t" ? hoje.tarefas : hoje.blocos).find(x => x.linha === linha);
+  const campo = { t: { 11: "nome", 12: "tipo", 13: "chegou", 15: "previsao", 17: "fichas" }, b: { 2: "ini", 3: "nome", 4: "est", 6: "tar" } }[tipo][col];
+  if (it && campo) it[campo] = valor;
+  renderHoje(true); $("stH").textContent = "salvando…";
+  try { const j = await api({ acao: "pend_cel", linha, col, valor, ...(extra || {}) }); if (j.hoje) { hoje = j.hoje; ls.set("qg_hoje", hoje); } $("stH").textContent = "salvo ✓"; }
+  catch { $("stH").textContent = "não salvou (sem internet?)"; }
+  setTimeout(() => { if ($("stH").textContent === "salvo ✓") $("stH").textContent = ""; }, 1500);
+  if (!editandoH()) renderHoje();
+}
+function renderNavF() {
+  const el = $("navF"); el.classList.toggle("on", view === "hoje" && !!hoje); if (!hoje) return;
+  const metaH = parseFloat(String(hoje.meta).replace(",", ".")) || 4, meta = Math.round(metaH * 6), fh = parseInt(hoje.dias?.[0]?.fichas) || 0;
+  const m = minAgora(), at = blocosH().filter(b => m >= b.a && m < b.b).sort((x, y) => y.a - x.a)[0];
+  el.innerHTML = `<span class="n">${fh}/${meta}</span><span class="q">${Array.from({ length: meta }, (_, k) => `<i class="${k < fh ? "ok" : ""}"></i>`).join("")}</span><span class="ag">${at ? esc(at.nome) + " · até " + hhmm(at.b) : ""}</span>`;
+}
+function renderHoje(forca) { renderNavF(); if (view !== "hoje" || (!forca && editandoH())) return; renderAgora(); renderTl(); renderFichas(); renderTarefas(); renderPlano(); }
 function mostrarView(v) {
   if (!chave) v = "pend";
-  view = v; ls.set("qg_view", v);
+  view = v; ls.set("qg_view", v); renderNavF();
   document.querySelectorAll(".nav .tab").forEach(b => b.classList.toggle("on", b.dataset.view === v));
   $("vHoje").hidden = v !== "hoje"; $("vPend").hidden = v !== "pend";
   if (v === "hoje") { $("aba").hidden = true; renderHoje(); carregarHoje(); } else render();
@@ -761,6 +830,19 @@ function mostrarView(v) {
 document.querySelector(".nav").addEventListener("click", e => { const b = e.target.closest("[data-view]"); if (b) mostrarView(b.dataset.view); });
 $("vHoje").addEventListener("click", async e => {
   const q = e.target.closest("[data-q]"); if (q) { acaoQG(q.dataset.q, q.dataset.m); return; }
+  const sp = e.target.closest("span.ce"); if (sp) { abrirEdicao(sp); return; }
+  const lx = e.target.closest("[data-lixo]");
+  if (lx) { const linha = +lx.dataset.linha, tipo = lx.dataset.lixo, lista = tipo === "tarefa" ? hoje.tarefas : hoje.blocos, it = lista.find(x => x.linha === linha);
+    if (!it || !confirm(`Apagar ${tipo === "tarefa" ? "a tarefa" : "o bloco"} "${it.nome}"?`)) return;
+    if (tipo === "tarefa") hoje.tarefas = lista.filter(x => x !== it); else hoje.blocos = lista.filter(x => x !== it);
+    salvarCel(tipo === "tarefa" ? "t" : "b", linha, tipo === "tarefa" ? 11 : 3, "", { limpar: true, tipo }); return; }
+  if (e.target.closest("[data-addb]")) {
+    const lin = Math.max(10, ...(hoje.blocos || []).map(b => b.linha)) + 1; if (lin > 29) { alert("A lista de blocos de hoje está cheia."); return; }
+    const d = new Date(), h0 = d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0");
+    hoje.blocos.push({ linha: lin, ini: h0, manual: h0, nome: "3 fichas", est: "30", fim: "", tar: "", oque: "", ok: false });
+    renderHoje(); $("stH").textContent = "criando bloco…";
+    try { await api({ acao: "pend_cel", linha: lin, col: 2, valor: h0 }); await api({ acao: "pend_cel", linha: lin, col: 4, valor: 30 }); await salvarCel("b", lin, 3, "3 fichas"); } catch { $("stH").textContent = "não criou (sem internet?)"; }
+    return; }
   if (e.target.closest("[data-pes]")) { pessoalToggle(); return; }
   const tk = e.target.closest("[data-tok]"), bk = e.target.closest("[data-bok]");
   if (tk || bk) {
@@ -771,6 +853,10 @@ $("vHoje").addEventListener("click", async e => {
     catch { $("stH").textContent = "não salvou (sem internet?)"; }
   }
 });
+$("vHoje").addEventListener("change", e => {
+  const sel = e.target.closest("select.edin[data-col='6']"); if (sel) salvarCel("b", +sel.dataset.linha, 6, sel.value);
+});
+$("vHoje").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("span.ce")) { e.preventDefault(); abrirEdicao(e.target); } });
 $("vHoje").addEventListener("submit", async e => {
   if (e.target.id !== "fNovaT") return; e.preventDefault();
   const t = $("nT").value.trim(); if (!t) return; $("nT").value = "";
